@@ -129,3 +129,56 @@ UPDATE tblSanPham SET hinhAnh = 'vanilla-latte.jpg' WHERE tenSanPham = 'Vanilla 
 UPDATE tblSanPham SET hinhAnh = 'mocha.jpg' WHERE tenSanPham = 'Mocha' AND hinhAnh IS NULL;
 UPDATE tblSanPham SET hinhAnh = 'cold-brew.jpg' WHERE tenSanPham = 'Classic Cold Brew' AND hinhAnh IS NULL;
 
+-- ===== Order tracking & cancel (Cart/Checkout/Orders - user side) =====
+
+-- Trạng thái đơn: cho_xac_nhan -> dang_chuan_bi -> hoan_thanh, hoặc da_huy
+SET @statusColumnExists = (
+ SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tblDonHang' AND COLUMN_NAME = 'trangThai'
+);
+SET @addStatusSql = IF(@statusColumnExists = 0,
+ 'ALTER TABLE tblDonHang ADD COLUMN trangThai VARCHAR(20) NOT NULL DEFAULT ''cho_xac_nhan'', ADD CONSTRAINT chk_donhang_trangthai CHECK (trangThai IN (''cho_xac_nhan'',''dang_chuan_bi'',''hoan_thanh'',''da_huy''))',
+ 'SELECT 1'
+);
+PREPARE addStatusStatement FROM @addStatusSql;
+EXECUTE addStatusStatement;
+DEALLOCATE PREPARE addStatusStatement;
+
+-- Phương thức thanh toán: COD (tiền mặt khi nhận), sau này thêm PAYOS
+SET @payColumnExists = (
+ SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tblDonHang' AND COLUMN_NAME = 'phuongThucThanhToan'
+);
+SET @addPaySql = IF(@payColumnExists = 0,
+ 'ALTER TABLE tblDonHang ADD COLUMN phuongThucThanhToan VARCHAR(20) NOT NULL DEFAULT ''COD''',
+ 'SELECT 1'
+);
+PREPARE addPayStatement FROM @addPaySql;
+EXECUTE addPayStatement;
+DEALLOCATE PREPARE addPayStatement;
+
+-- Địa chỉ giao hàng
+SET @addressColumnExists = (
+ SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tblDonHang' AND COLUMN_NAME = 'diaChi'
+);
+SET @addAddressSql = IF(@addressColumnExists = 0,
+ 'ALTER TABLE tblDonHang ADD COLUMN diaChi VARCHAR(255) NULL',
+ 'SELECT 1'
+);
+PREPARE addAddressStatement FROM @addAddressSql;
+EXECUTE addAddressStatement;
+DEALLOCATE PREPARE addAddressStatement;
+
+-- Ghi chú của khách
+SET @noteColumnExists = (
+ SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tblDonHang' AND COLUMN_NAME = 'ghiChu'
+);
+SET @addNoteSql = IF(@noteColumnExists = 0,
+ 'ALTER TABLE tblDonHang ADD COLUMN ghiChu VARCHAR(500) NULL',
+ 'SELECT 1'
+);
+PREPARE addNoteStatement FROM @addNoteSql;
+EXECUTE addNoteStatement;
+DEALLOCATE PREPARE addNoteStatement;
