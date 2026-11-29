@@ -1,0 +1,1 @@
+<?php require __DIR__ . '/../layouts/header.php'; ?><main class="section"><div class="container"><h1>Chưa kết nối được cơ sở dữ liệu</h1><p>Hãy tạo database theo file <code>database.sql</code> và thiết lập DB_HOST, DB_NAME, DB_USER, DB_PASS trong môi trường PHP.</p></div></main><?php require __DIR__ . '/../layouts/footer.php'; ?>

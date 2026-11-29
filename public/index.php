@@ -1,15 +1,42 @@
 <?php
+session_start();
+if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 // Đường dẫn gốc tới thư mục public (hoạt động với http://localhost/coffee_shop/public/index.php)
 $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$page = (string)($_GET['page'] ?? 'home');
+if (in_array($page, ['products', 'product', 'review'], true)) {
+    require_once __DIR__ . '/../app/config/database.php';
+    require_once __DIR__ . '/../app/controllers/ProductController.php';
+    try {
+        $pdo = db();
+        $controller = new ProductController();
+        if ($page === 'products') $controller->index($pdo, $base);
+        elseif ($page === 'review') $controller->review($pdo, max(1, (int)($_POST['product_id'] ?? 0)), $base);
+        else $controller->detail($pdo, $base, max(1, (int)($_GET['id'] ?? 0)));
+    } catch (PDOException $e) {
+        http_response_code(503);
+        $pageTitle = 'Chưa kết nối được cơ sở dữ liệu';
+        require __DIR__ . '/../app/views/products/database-error.php';
+    }
+    exit;
+}
 $pageTitle = 'Nâu Coffee – Cà phê rang xay thủ công';
 
-// Dữ liệu mẫu (chưa kết nối database)
+// Món nổi bật trên trang chủ; ảnh dùng trực tiếp từ thư mục assets/images.
 $featured = [
-    ['name' => 'Nâu Signature',   'desc' => 'Espresso đậm, sữa tươi và lớp kem cốt dừa béo nhẹ.', 'price' => 45000, 'tag' => 'Món của quán', 'tone' => '#7a4e33'],
-    ['name' => 'Bạc xỉu kem muối', 'desc' => 'Vị sữa ngọt dịu, phủ kem muối mặn nhẹ ở cuối ngụm.',   'price' => 42000, 'tag' => 'Bán chạy',     'tone' => '#9a7556'],
-    ['name' => 'Cold brew cam sả', 'desc' => 'Ủ lạnh 18 giờ, thêm cam tươi và chút sả thơm.',        'price' => 55000, 'tag' => 'Mới',          'tone' => '#556245'],
-    ['name' => 'Cappuccino caramel', 'desc' => 'Bọt sữa mịn, caramel cháy nhẹ trên nền espresso.',    'price' => 49000, 'tag' => '',             'tone' => '#4a3426'],
+    ['name' => 'Nâu Signature', 'desc' => 'Espresso đậm, sữa tươi và lớp kem cốt dừa béo nhẹ.', 'price' => 45000, 'tag' => 'Món của quán', 'image' => 'nâu.jpg'],
+    ['name' => 'Bạc xỉu kem muối', 'desc' => 'Vị sữa ngọt dịu, phủ kem muối mặn nhẹ ở cuối ngụm.', 'price' => 42000, 'tag' => 'Bán chạy', 'image' => 'cafemuoi.jpg'],
+    ['name' => 'Cold brew cam sả', 'desc' => 'Ủ lạnh 18 giờ, thêm cam tươi và chút sả thơm.', 'price' => 55000, 'tag' => 'Mới', 'image' => 'coldbrew.jpg'],
+    ['name' => 'Cappuccino caramel', 'desc' => 'Bọt sữa mịn, caramel cháy nhẹ trên nền espresso.', 'price' => 49000, 'tag' => '', 'image' => 'caramelcapucino.jpg'],
 ];
+$ratingByName = [];
+try {
+    require_once __DIR__ . '/../app/config/database.php';
+    require_once __DIR__ . '/../app/models/Product.php';
+    foreach (Product::all(db()) as $product) $ratingByName[mb_strtolower(trim($product['name']), 'UTF-8')] = $product;
+} catch (Throwable $e) {
+    // Trang chủ vẫn hiển thị món và ảnh khi database chưa được cấu hình.
+}
 $values = [
     ['num' => '2018', 'label' => 'Năm quán mở cửa'],
     ['num' => '12',   'label' => 'Nông trại cung cấp hạt'],
@@ -18,15 +45,6 @@ $values = [
 
 require __DIR__ . '/../app/views/layouts/header.php';
 ?>
-
-<!-- Biểu tượng ly dùng lại cho các thẻ món -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="cup" viewBox="0 0 120 100">
-        <path d="M24 30h60v22a30 24 0 0 1-60 0z" fill="currentColor"/>
-        <path d="M84 36h6a10 10 0 0 1 0 20h-8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-        <ellipse cx="54" cy="84" rx="40" ry="7" fill="currentColor" opacity=".55"/>
-    </symbol>
-</svg>
 
 <main>
     <section class="hero">
@@ -66,12 +84,14 @@ require __DIR__ . '/../app/views/layouts/header.php';
 
             <div class="grid">
                 <?php foreach ($featured as $item): ?>
-                    <article class="card">
-                        <div class="card-media" style="--tone: <?= htmlspecialchars($item['tone'], ENT_QUOTES, 'UTF-8') ?>">
+                    <?php $rating = $ratingByName[mb_strtolower(trim($item['name']), 'UTF-8')] ?? null; ?>
+                    <article class="card menu-card">
+                        <a class="menu-card-link" href="<?= $base ?>/index.php?page=<?= $rating ? 'product&amp;id=' . (int)$rating['id'] : 'products' ?>" aria-label="Xem chi tiết <?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="card-media menu-card-media">
                             <?php if ($item['tag'] !== ''): ?>
                                 <span class="badge"><?= htmlspecialchars($item['tag'], ENT_QUOTES, 'UTF-8') ?></span>
                             <?php endif; ?>
-                            <svg viewBox="0 0 120 100" aria-hidden="true"><use href="#cup"/></svg>
+                            <img src="<?= $base ?>/assets/images/<?= rawurlencode($item['image']) ?>" alt="<?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?>">
                         </div>
                         <div class="card-body">
                             <div class="card-title-row">
@@ -80,7 +100,12 @@ require __DIR__ . '/../app/views/layouts/header.php';
                                 <span class="price"><?= number_format($item['price'], 0, ',', '.') ?>đ</span>
                             </div>
                             <p><?= htmlspecialchars($item['desc'], ENT_QUOTES, 'UTF-8') ?></p>
+                            <div class="menu-card-rating" aria-label="<?= $rating ? number_format((float)$rating['avg_rating'], 1) . ' trên 5 sao' : 'Chưa có đánh giá' ?>">
+                                <span class="stars" aria-hidden="true"><?= $rating && (int)$rating['review_count'] > 0 ? str_repeat('★', (int)round((float)$rating['avg_rating'])) . str_repeat('☆', 5 - (int)round((float)$rating['avg_rating'])) : '☆☆☆☆☆' ?></span>
+                                <span><?= $rating && (int)$rating['review_count'] > 0 ? number_format((float)$rating['avg_rating'], 1) . ' (' . (int)$rating['review_count'] . ' đánh giá)' : 'Chưa có đánh giá' ?></span>
+                            </div>
                         </div>
+                        </a>
                     </article>
                 <?php endforeach; ?>
             </div>

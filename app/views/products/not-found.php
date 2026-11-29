@@ -1,0 +1,1 @@
+<?php require __DIR__ . '/../layouts/header.php'; ?><main class="section"><div class="container"><h1>Không tìm thấy sản phẩm</h1><p>Sản phẩm có thể đã bị gỡ hoặc đường dẫn không đúng.</p><a class="btn btn-primary" href="<?= $base ?>/index.php?page=products">Xem thực đơn</a></div></main><?php require __DIR__ . '/../layouts/footer.php'; ?>

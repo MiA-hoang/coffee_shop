@@ -12,7 +12,7 @@ $pageTitle = $pageTitle ?? 'Nâu Coffee';
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $base ?>/assets/css/style.css">
+    <link rel="stylesheet" href="<?= $base ?>/assets/css/style.css?v=4">
 </head>
 <body>
 
@@ -36,7 +36,7 @@ $pageTitle = $pageTitle ?? 'Nâu Coffee';
 
         <nav class="site-nav" id="site-nav" aria-label="Menu chính">
             <a href="<?= $base ?>/index.php">Trang chủ</a>
-            <a href="#thuc-don">Thực đơn</a>
+            <a href="<?= $base ?>/index.php?page=products">Thực đơn</a>
             <a href="#cau-chuyen">Câu chuyện</a>
             <a href="#lien-he">Liên hệ</a>
             <a class="nav-cta" href="#lien-he">Ghé quán</a>
