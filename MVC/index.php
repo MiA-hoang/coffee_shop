@@ -6,8 +6,8 @@ $routes = [
     'Home'     => ['index' => ['GET']],
     'Product'  => ['index' => ['GET'], 'detail' => ['GET'], 'create' => ['GET'], 'store' => ['POST'], 'report' => ['GET']],
     'Category' => ['index' => ['GET']],
-    'Cart'     => ['index' => ['GET']], // TODO stub
-    'Order'    => ['index' => ['GET'], 'checkout' => ['GET']], // TODO stub
+    'Cart'     => ['index' => ['GET'], 'add' => ['POST'], 'update' => ['POST'], 'remove' => ['POST']],
+    'Order'    => ['index' => ['GET'], 'detail' => ['GET'], 'checkout' => ['GET'], 'place' => ['POST'], 'cancel' => ['POST']],
     'Account'  => ['index' => ['GET', 'POST']],
     'Auth'     => [
         'login' => ['GET', 'POST'], 'register' => ['GET', 'POST'],
