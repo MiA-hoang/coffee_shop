@@ -4,6 +4,7 @@
 $currentController = isset($_GET['controller']) && is_string($_GET['controller']) ? $_GET['controller'] : 'Home';
 $nav = ['Home' => 'Trang chủ', 'Product' => 'Thực đơn', 'Category' => 'Danh mục', 'Cart' => 'Giỏ hàng', 'Auth' => 'Đăng nhập'];
 $fullWidth = $fullWidth ?? false;
+$cartCount = array_sum($_SESSION['cart'] ?? []);
 ?><!doctype html>
 <html lang="vi">
 <head>
@@ -14,7 +15,7 @@ $fullWidth = $fullWidth ?? false;
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=17">
+<link rel="stylesheet" href="assets/css/style.css?v=18">
 </head>
 <body>
 <header class="site-header">
@@ -30,9 +31,10 @@ $fullWidth = $fullWidth ?? false;
 
     <nav class="site-nav" id="site-nav" aria-label="Menu chính">
       <?php foreach ($nav as $controller => $label): if ($controller === 'Auth' && currentUser()) continue; ?>
-        <a href="<?= h(url($controller, $controller === 'Auth' ? 'login' : 'index')) ?>"<?= $currentController === $controller ? ' aria-current="page"' : '' ?>><?= h($label) ?></a>
+        <a href="<?= h(url($controller, $controller === 'Auth' ? 'login' : 'index')) ?>"<?= $currentController === $controller ? ' aria-current="page"' : '' ?>><?= h($label) ?><?= ($controller === 'Cart' && $cartCount > 0) ? ' (' . (int)$cartCount . ')' : '' ?></a>
       <?php endforeach; ?>
       <?php if (currentUser()): ?>
+        <a href="<?= h(url('Order')) ?>"<?= $currentController === 'Order' ? ' aria-current="page"' : '' ?>>Đơn hàng</a>
         <a class="account-nav-link" href="<?= h(url('Account', 'index')) ?>" aria-label="Thông tin tài khoản và lịch sử mua hàng"><?= h(currentUser()['hoTen']) ?></a>
         <form method="post" action="<?= h(url('Auth', 'logout')) ?>" class="inline-form">
           <?= csrfField() ?><button type="submit">Đăng xuất</button>
