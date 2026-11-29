@@ -12,6 +12,12 @@
     <h1><?= h($item['tenSanPham']) ?></h1>
     <p class="detail-price"><?= h(formatPrice($item['gia'])) ?></p>
     <p class="detail-desc"><?= h($item['moTa'] ?? 'Chưa có mô tả.') ?></p>
+    <form method="post" action="<?= h(url('Cart', 'add')) ?>" class="add-to-cart">
+      <?= csrfField() ?>
+      <input type="hidden" name="id" value="<?= (int)$item['maSanPham'] ?>">
+      <label>Số lượng <input type="number" name="qty" value="1" min="1" max="20"></label>
+      <button class="btn" type="submit">Thêm vào giỏ</button>
+    </form>
   </div>
 </article>
 <?php require __DIR__ . '/../layout/footer.php'; ?>
