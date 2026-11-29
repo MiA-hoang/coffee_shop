@@ -1,9 +1,48 @@
 <?php
-// TODO: add getters when Order is implemented.
+// Model đơn hàng (bảng tblDonHang). $items là danh sách OrderItem khi tạo đơn mới.
 class Order {
+    const STATUS_PENDING = 'cho_xac_nhan';
+    const STATUS_PREPARING = 'dang_chuan_bi';
+    const STATUS_DONE = 'hoan_thanh';
+    const STATUS_CANCELLED = 'da_huy';
+
+    const STATUSES = [
+        'cho_xac_nhan'  => 'Chờ xác nhận',
+        'dang_chuan_bi' => 'Đang chuẩn bị',
+        'hoan_thanh'    => 'Hoàn thành',
+        'da_huy'        => 'Đã hủy',
+    ];
+    const PAYMENTS = [
+        'COD'   => 'Thanh toán khi nhận hàng (COD)',
+        'PAYOS' => 'Thanh toán online qua PayOS',
+    ];
+
     public $maDonHang, $tenKhach, $soDienThoai, $ngayDat, $tongTien;
-    public function __construct($maDonHang, $tenKhach, $soDienThoai, $ngayDat, $tongTien) {
+    public $maNguoiDung, $trangThai, $phuongThucThanhToan, $diaChi, $ghiChu, $items;
+
+    public function __construct($maDonHang, $tenKhach, $soDienThoai, $ngayDat, $tongTien,
+                                $maNguoiDung = null, $trangThai = 'cho_xac_nhan', $phuongThucThanhToan = 'COD',
+                                $diaChi = null, $ghiChu = null, $items = []) {
         $this->maDonHang = $maDonHang; $this->tenKhach = $tenKhach;
         $this->soDienThoai = $soDienThoai; $this->ngayDat = $ngayDat; $this->tongTien = $tongTien;
+        $this->maNguoiDung = $maNguoiDung; $this->trangThai = $trangThai;
+        $this->phuongThucThanhToan = $phuongThucThanhToan; $this->diaChi = $diaChi;
+        $this->ghiChu = $ghiChu; $this->items = $items;
     }
+    public function getMaDonHang() { return $this->maDonHang; }
+    public function getTenKhach() { return $this->tenKhach; }
+    public function getSoDienThoai() { return $this->soDienThoai; }
+    public function getNgayDat() { return $this->ngayDat; }
+    public function getTongTien() { return $this->tongTien; }
+    public function getMaNguoiDung() { return $this->maNguoiDung; }
+    public function getTrangThai() { return $this->trangThai; }
+    public function getPhuongThucThanhToan() { return $this->phuongThucThanhToan; }
+    public function getDiaChi() { return $this->diaChi; }
+    public function getGhiChu() { return $this->ghiChu; }
+    public function getItems() { return $this->items; }
+
+    public static function statusLabel($code) { return self::STATUSES[$code] ?? (string)$code; }
+    public static function paymentLabel($code) { return self::PAYMENTS[$code] ?? (string)$code; }
+    // Khách chỉ được hủy khi quán chưa xác nhận đơn.
+    public static function canCancel($status) { return $status === self::STATUS_PENDING; }
 }
