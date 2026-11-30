@@ -5,17 +5,25 @@ final class Product
 {
     public static function all(PDO $pdo): array
     {
-        $products = $pdo->query('SELECT p.*, COALESCE(r.avg_rating, 0) AS avg_rating, COALESCE(r.review_count, 0) AS review_count
-            FROM products p LEFT JOIN (SELECT product_id, AVG(rating) avg_rating, COUNT(*) review_count FROM product_reviews GROUP BY product_id) r
-            ON r.product_id = p.id WHERE p.is_active = 1 ORDER BY p.id ASC')->fetchAll();
+        $products = $pdo->query('SELECT p.maSanPham AS id, p.tenSanPham AS name, p.gia AS price,
+                p.moTa AS description, p.hinhAnh AS image,
+                COALESCE(r.avg_rating, 0) AS avg_rating, COALESCE(r.review_count, 0) AS review_count
+            FROM tblSanPham p
+            LEFT JOIN (SELECT maSanPham, AVG(soSao) avg_rating, COUNT(*) review_count
+                FROM tblDanhGiaSanPham GROUP BY maSanPham) r ON r.maSanPham = p.maSanPham
+            WHERE p.dangBan = 1 ORDER BY p.maSanPham ASC')->fetchAll();
         return array_map([self::class, 'useCurrentProductImage'], $products);
     }
 
     public static function find(PDO $pdo, int $id): ?array
     {
-        $stmt = $pdo->prepare('SELECT p.*, COALESCE(r.avg_rating, 0) AS avg_rating, COALESCE(r.review_count, 0) AS review_count
-            FROM products p LEFT JOIN (SELECT product_id, AVG(rating) avg_rating, COUNT(*) review_count FROM product_reviews GROUP BY product_id) r
-            ON r.product_id = p.id WHERE p.id = :id AND p.is_active = 1');
+        $stmt = $pdo->prepare('SELECT p.maSanPham AS id, p.tenSanPham AS name, p.gia AS price,
+                p.moTa AS description, p.hinhAnh AS image,
+                COALESCE(r.avg_rating, 0) AS avg_rating, COALESCE(r.review_count, 0) AS review_count
+            FROM tblSanPham p
+            LEFT JOIN (SELECT maSanPham, AVG(soSao) avg_rating, COUNT(*) review_count
+                FROM tblDanhGiaSanPham GROUP BY maSanPham) r ON r.maSanPham = p.maSanPham
+            WHERE p.maSanPham = :id AND p.dangBan = 1');
         $stmt->execute(['id' => $id]);
         $product = $stmt->fetch();
         return $product ? self::useCurrentProductImage($product) : null;
@@ -30,6 +38,7 @@ final class Product
             'cappuccino caramel' => 'assets/images/caramelcapucino.jpg',
             'cafe latte' => 'assets/images/cafelatte.jpg',
             'cappuccino dừa' => 'assets/images/cappuccinodua.jpg',
+            'cà phê mocha' => 'assets/images/caphemocha.jpg',
             'chanh leo cam sả' => 'assets/images/chanhleocamsa.jpg',
             'mango coconut sparkling cooler' => 'assets/images/mangococonutsparklingcooler.jpg',
             'matcha latte' => 'assets/images/matchalatte.jpg',
@@ -46,14 +55,17 @@ final class Product
 
     public static function reviews(PDO $pdo, int $id): array
     {
-        $stmt = $pdo->prepare('SELECT reviewer_name, rating, comment, created_at FROM product_reviews WHERE product_id = :id ORDER BY created_at DESC, id DESC');
+        $stmt = $pdo->prepare('SELECT tenNguoiDanhGia AS reviewer_name, soSao AS rating,
+            binhLuan AS comment, ngayTao AS created_at FROM tblDanhGiaSanPham
+            WHERE maSanPham = :id ORDER BY ngayTao DESC, maDanhGia DESC');
         $stmt->execute(['id' => $id]);
         return $stmt->fetchAll();
     }
 
     public static function addReview(PDO $pdo, int $id, string $name, int $rating, string $comment): void
     {
-        $stmt = $pdo->prepare('INSERT INTO product_reviews (product_id, reviewer_name, rating, comment) VALUES (:product_id, :name, :rating, :comment)');
+        $stmt = $pdo->prepare('INSERT INTO tblDanhGiaSanPham (maSanPham, tenNguoiDanhGia, soSao, binhLuan)
+            VALUES (:product_id, :name, :rating, :comment)');
         $stmt->execute(['product_id' => $id, 'name' => $name, 'rating' => $rating, 'comment' => $comment]);
     }
 }

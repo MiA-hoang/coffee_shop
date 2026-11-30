@@ -30,6 +30,7 @@ $featured = [
     ['name' => 'Cappuccino caramel', 'desc' => 'Bọt sữa mịn, caramel cháy nhẹ trên nền espresso.', 'price' => 49000, 'tag' => '', 'image' => 'caramelcapucino.jpg'],
     ['name' => 'Cafe Latte', 'desc' => 'Espresso đậm hòa cùng sữa tươi, phủ lớp latte art mềm mịn.', 'price' => 45000, 'tag' => 'Mới', 'image' => 'cafelatte.jpg'],
     ['name' => 'Cappuccino dừa', 'desc' => 'Cappuccino thơm béo với lớp kem dừa nhẹ nhàng.', 'price' => 52000, 'tag' => 'Mới', 'image' => 'cappuccinodua.jpg'],
+    ['name' => 'Cà phê Mocha', 'desc' => 'Espresso hòa quyện chocolate và sữa tươi, vị đậm thơm dễ uống.', 'price' => 52000, 'tag' => 'Mới', 'image' => 'caphemocha.jpg'],
     ['name' => 'Chanh leo cam sả', 'desc' => 'Chanh leo chua dịu kết hợp cam tươi và hương sả thơm.', 'price' => 48000, 'tag' => 'Mới', 'image' => 'chanhleocamsa.jpg'],
     ['name' => 'Mango Coconut Sparkling Cooler', 'desc' => 'Xoài chín, dừa mát và soda sủi nhẹ cho ngày nắng.', 'price' => 55000, 'tag' => 'Mới', 'image' => 'mangococonutsparklingcooler.jpg'],
     ['name' => 'Matcha Latte', 'desc' => 'Matcha thơm dịu hòa cùng sữa tươi, phủ lớp kem mịn.', 'price' => 50000, 'tag' => 'Mới', 'image' => 'matchalatte.jpg'],
