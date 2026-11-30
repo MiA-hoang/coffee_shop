@@ -2,7 +2,7 @@
 <main class="section product-menu-page"><div class="container">
     <div class="section-head"><h1>Thực đơn Nâu Coffee</h1><p>Chọn món bạn yêu thích và xem đánh giá từ khách hàng.</p></div>
     <?php if (!$products): ?><p>Hiện chưa có sản phẩm.</p><?php else: ?>
-    <?php $badges = ['Bạc xỉu kem muối' => 'Bán chạy', 'Cold brew cam sả' => 'Mới']; ?>
+    <?php $badges = ['Bạc xỉu kem muối' => 'Bán chạy', 'Cold brew cam sả' => 'Mới', 'Cafe Latte' => 'Mới', 'Cappuccino dừa' => 'Mới', 'Chanh leo cam sả' => 'Mới', 'Mango Coconut Sparkling Cooler' => 'Mới', 'Matcha Latte' => 'Mới', 'Trà cam' => 'Mới', 'Trà vải' => 'Mới', 'Vanilla Jasmine' => 'Mới']; ?>
     <div class="grid product-grid">
         <?php foreach ($products as $item): ?>
         <article class="card">

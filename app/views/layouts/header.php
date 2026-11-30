@@ -12,7 +12,7 @@ $pageTitle = $pageTitle ?? 'Nâu Coffee';
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= $base ?>/assets/css/style.css?v=4">
+    <link rel="stylesheet" href="<?= $base ?>/assets/css/style.css?v=5">
 </head>
 <body>
 

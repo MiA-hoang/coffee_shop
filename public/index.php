@@ -28,6 +28,14 @@ $featured = [
     ['name' => 'Bạc xỉu kem muối', 'desc' => 'Vị sữa ngọt dịu, phủ kem muối mặn nhẹ ở cuối ngụm.', 'price' => 42000, 'tag' => 'Bán chạy', 'image' => 'cafemuoi.jpg'],
     ['name' => 'Cold brew cam sả', 'desc' => 'Ủ lạnh 18 giờ, thêm cam tươi và chút sả thơm.', 'price' => 55000, 'tag' => 'Mới', 'image' => 'coldbrew.jpg'],
     ['name' => 'Cappuccino caramel', 'desc' => 'Bọt sữa mịn, caramel cháy nhẹ trên nền espresso.', 'price' => 49000, 'tag' => '', 'image' => 'caramelcapucino.jpg'],
+    ['name' => 'Cafe Latte', 'desc' => 'Espresso đậm hòa cùng sữa tươi, phủ lớp latte art mềm mịn.', 'price' => 45000, 'tag' => 'Mới', 'image' => 'cafelatte.jpg'],
+    ['name' => 'Cappuccino dừa', 'desc' => 'Cappuccino thơm béo với lớp kem dừa nhẹ nhàng.', 'price' => 52000, 'tag' => 'Mới', 'image' => 'cappuccinodua.jpg'],
+    ['name' => 'Chanh leo cam sả', 'desc' => 'Chanh leo chua dịu kết hợp cam tươi và hương sả thơm.', 'price' => 48000, 'tag' => 'Mới', 'image' => 'chanhleocamsa.jpg'],
+    ['name' => 'Mango Coconut Sparkling Cooler', 'desc' => 'Xoài chín, dừa mát và soda sủi nhẹ cho ngày nắng.', 'price' => 55000, 'tag' => 'Mới', 'image' => 'mangococonutsparklingcooler.jpg'],
+    ['name' => 'Matcha Latte', 'desc' => 'Matcha thơm dịu hòa cùng sữa tươi, phủ lớp kem mịn.', 'price' => 50000, 'tag' => 'Mới', 'image' => 'matchalatte.jpg'],
+    ['name' => 'Trà cam', 'desc' => 'Trà thanh mát kết hợp cam tươi và chút hương thảo mộc.', 'price' => 42000, 'tag' => 'Mới', 'image' => 'tracam.jpg'],
+    ['name' => 'Trà vải', 'desc' => 'Trà thơm nhẹ dùng cùng vải ngọt và đá mát lạnh.', 'price' => 45000, 'tag' => 'Mới', 'image' => 'travai.jpg'],
+    ['name' => 'Vanilla Jasmine', 'desc' => 'Vị vanilla dịu ngọt hòa cùng hương hoa nhài thanh tao.', 'price' => 48000, 'tag' => 'Mới', 'image' => 'vanillajasmine.jpg'],
 ];
 $ratingByName = [];
 try {

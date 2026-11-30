@@ -28,6 +28,14 @@ final class Product
             'bạc xỉu kem muối' => 'assets/images/cafemuoi.jpg',
             'cold brew cam sả' => 'assets/images/coldbrew.jpg',
             'cappuccino caramel' => 'assets/images/caramelcapucino.jpg',
+            'cafe latte' => 'assets/images/cafelatte.jpg',
+            'cappuccino dừa' => 'assets/images/cappuccinodua.jpg',
+            'chanh leo cam sả' => 'assets/images/chanhleocamsa.jpg',
+            'mango coconut sparkling cooler' => 'assets/images/mangococonutsparklingcooler.jpg',
+            'matcha latte' => 'assets/images/matchalatte.jpg',
+            'trà cam' => 'assets/images/tracam.jpg',
+            'trà vải' => 'assets/images/travai.jpg',
+            'vanilla jasmine' => 'assets/images/vanillajasmine.jpg',
         ];
         $name = function_exists('mb_strtolower')
             ? mb_strtolower(trim((string)$product['name']), 'UTF-8')

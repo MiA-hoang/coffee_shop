@@ -224,5 +224,24 @@ ul { list-style: none; margin: 0; padding: 0; }
 @media(max-width:560px){.product-grid{grid-template-columns:1fr;max-width:420px}}
 .menu-card{border-radius:20px}
 .product-menu-page>.container{width:min(1770px,calc(100% - 100px))}.grid.product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2rem 2.25rem;width:100%;max-width:none;margin-inline:0}.product-grid>.card{min-width:0;border-radius:22px;overflow:hidden}.product-grid .product-card-media{height:auto;aspect-ratio:4/3;border-radius:22px}.product-grid .product-card-link h2{font-family:'Cormorant Garamond',serif;font-size:1.7rem;line-height:1.2}.product-grid .card-body{padding-top:1rem}.product-grid .product-meta{margin-top:1rem}.product-grid .card:hover,.product-grid .card:focus-within{box-shadow:0 18px 36px rgba(56,39,27,.16)}
-@media(max-width:1000px){.product-menu-page>.container{width:min(900px,calc(100% - 48px))}.grid.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1199px){.product-menu-page>.container{width:min(900px,calc(100% - 48px))}.grid.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.product-menu-page>.container{width:calc(100% - 36px)}.grid.product-grid{grid-template-columns:1fr;max-width:420px;margin-inline:auto}}
+/* Prevent desktop columns from squeezing text at tablet and small-laptop widths. */
+@media(min-width:900px) and (max-width:1199px){
+  .grid:not(.product-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-inner{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:2rem}
+  .hero h1{font-size:clamp(3rem,7vw,4.5rem)}
+  .about-inner{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:2.5rem}
+  .about-visual{min-height:360px;padding:2rem}
+}
+@media(max-width:899px){
+  .hero-inner,.about-inner{grid-template-columns:minmax(0,1fr)}
+  .hero h1{font-size:clamp(2.8rem,9vw,4rem)}
+  .grid:not(.product-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .grid:not(.product-grid){grid-template-columns:1fr}
+  .section-head{max-width:100%}
+  .card-title-row{gap:.4rem;flex-wrap:wrap}
+  .card h3{font-size:1.4rem}
+}
