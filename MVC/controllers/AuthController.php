@@ -35,7 +35,7 @@ class AuthController {
     }
     public function login() {
         if (currentUser()) {
-            header('Location: ' . url('Home'), true, 303);
+            header('Location: ' . url((currentUser()['vaiTro'] ?? '') === 'admin' ? 'Admin' : 'Home'), true, 303);
             exit;
         }
         $errors = [];
@@ -61,7 +61,7 @@ class AuthController {
                         'soDienThoai' => $user['soDienThoai'] ?? '',
                         'vaiTro' => $user['vaiTro']
                     ];
-                    header('Location: ' . url('Home'), true, 303);
+                    header('Location: ' . url($user['vaiTro'] === 'admin' ? 'Admin' : 'Home'), true, 303);
                     exit;
                 }
                 $errors[] = 'Tên đăng nhập hoặc mật khẩu không đúng.';

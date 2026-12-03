@@ -22,7 +22,16 @@ class OrderController {
     // Lịch sử đơn hàng
     public function index() {
         requireLogin();
-        $orders = $this->orders->getByUser((int)currentUser()['maNguoiDung']);
+        $allOrders = $this->orders->getByUser((int)currentUser()['maNguoiDung']);
+        $allowedFilters = ['all', Order::STATUS_PENDING, Order::STATUS_PREPARING, Order::STATUS_DONE, Order::STATUS_CANCELLED];
+        $statusFilter = $_GET['status'] ?? 'all';
+        if (!is_string($statusFilter) || !in_array($statusFilter, $allowedFilters, true)) $statusFilter = 'all';
+        $orderCounts = array_fill_keys($allowedFilters, 0);
+        foreach ($allOrders as $order) {
+            $orderCounts['all']++;
+            if (isset($orderCounts[$order['trangThai']])) $orderCounts[$order['trangThai']]++;
+        }
+        $orders = $statusFilter === 'all' ? $allOrders : array_values(array_filter($allOrders, static function ($order) use ($statusFilter) { return $order['trangThai'] === $statusFilter; }));
         $flash = $this->takeFlash();
         $pageTitle = 'Đơn hàng của tôi';
         require __DIR__ . '/../views/orders/index.php';
@@ -37,6 +46,19 @@ class OrderController {
         $flash = $this->takeFlash();
         $pageTitle = 'Đơn #' . (int)$order['maDonHang'];
         require __DIR__ . '/../views/orders/detail.php';
+    }
+
+    public function repurchase() {
+        requireLogin();
+        $id=filter_var($_POST['id'] ?? null,FILTER_VALIDATE_INT);
+        $order=($id && $id>0) ? $this->orders->getDetail($id,(int)currentUser()['maNguoiDung']) : null;
+        if (!$order) $this->redirect(url('Order'),'error','Không tìm thấy đơn hàng để mua lại.');
+        foreach ($order['items'] as $item) {
+            $productId=(int)$item['maSanPham'];
+            $qty=(int)($_SESSION['cart'][$productId] ?? 0)+(int)$item['soLuong'];
+            $_SESSION['cart'][$productId]=min(CartController::MAX_QTY,$qty);
+        }
+        header('Location: '.url('Order','checkout'),true,303); exit;
     }
 
     // Trang thanh toán (GET)

@@ -64,9 +64,9 @@ $highlights = [
           <article class="card">
             <div class="card-media" style="--tone: <?= $tones[$i % count($tones)] ?>">
               <?php if ($img): ?>
-                <img src="<?= h($img) ?>" alt="<?= h($item['tenSanPham']) ?>">
+                <a class="card-image-link" href="<?= h(url('Product', 'detail', ['id' => (int)$item['maSanPham']])) ?>" aria-label="Xem chi tiết <?= h($item['tenSanPham']) ?>"><img src="<?= h($img) ?>" alt="<?= h($item['tenSanPham']) ?>"></a>
               <?php else: ?>
-                <svg viewBox="0 0 120 100" aria-hidden="true"><use href="#cup"/></svg>
+                <a class="card-image-link" href="<?= h(url('Product', 'detail', ['id' => (int)$item['maSanPham']])) ?>" aria-label="Xem chi tiết <?= h($item['tenSanPham']) ?>"><svg viewBox="0 0 120 100" aria-hidden="true"><use href="#cup"/></svg></a>
               <?php endif; ?>
             </div>
             <div class="card-body">

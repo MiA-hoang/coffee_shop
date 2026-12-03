@@ -69,7 +69,12 @@ class reProduct implements RepositoryInterface {
                 ORDER BY c.maDanhMuc';
         return $this->conn->query($sql)->fetchAll();
     }
-    // Kept to satisfy the interface; not part of this starter.
-    public function update($object) { throw new BadMethodCallException('Edit is not implemented.'); }
-    public function delete($id) { throw new BadMethodCallException('Delete is not implemented.'); }
+    public function update($object) {
+        $stmt = $this->conn->prepare('UPDATE tblSanPham SET tenSanPham=:ten, gia=:gia, moTa=:moTa, hinhAnh=:hinhAnh, maDanhMuc=:maDanhMuc WHERE maSanPham=:id');
+        return $stmt->execute(['ten'=>$object->getTenSanPham(),'gia'=>$object->getGia(),'moTa'=>$object->getMoTa(),'hinhAnh'=>$object->getHinhAnh(),'maDanhMuc'=>$object->getMaDanhMuc(),'id'=>$object->getMaSanPham()]);
+    }
+    public function delete($id) {
+        $stmt = $this->conn->prepare('DELETE FROM tblSanPham WHERE maSanPham=:id');
+        return $stmt->execute(['id'=>$id]);
+    }
 }

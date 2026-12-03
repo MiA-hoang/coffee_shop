@@ -1,5 +1,6 @@
 <?php if (!$fullWidth): ?></div><?php endif; ?>
 </main>
+<?php if (!empty($adminShellOpen)): ?></div></div><?php endif; ?>
 <footer class="site-footer" id="lien-he">
   <div class="container footer-grid">
     <div>

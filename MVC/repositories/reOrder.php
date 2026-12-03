@@ -68,7 +68,21 @@ class reOrder implements RepositoryInterface {
              ORDER BY d.ngayDat DESC, d.maDonHang DESC'
         );
         $stmt->execute(['uid' => $userId]);
-        return $stmt->fetchAll();
+        $orders = $stmt->fetchAll();
+        if (!$orders) return [];
+        $ids = array_map(static function ($order) { return (int)$order['maDonHang']; }, $orders);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $itemsStmt = $this->conn->prepare(
+            "SELECT c.maDonHang,c.maSanPham,c.soLuong,c.donGia,p.tenSanPham,p.hinhAnh
+             FROM tblChiTietDonHang c JOIN tblSanPham p ON p.maSanPham=c.maSanPham
+             WHERE c.maDonHang IN ($placeholders) ORDER BY c.maChiTiet"
+        );
+        $itemsStmt->execute($ids);
+        $itemsByOrder = [];
+        foreach ($itemsStmt->fetchAll() as $item) $itemsByOrder[(int)$item['maDonHang']][] = $item;
+        foreach ($orders as &$order) $order['items'] = $itemsByOrder[(int)$order['maDonHang']] ?? [];
+        unset($order);
+        return $orders;
     }
 
     // Chi tiết một đơn (mảng, có khóa 'items'). Chỉ trả về nếu đơn thuộc đúng khách này.

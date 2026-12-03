@@ -8,4 +8,11 @@
     <span class="menu-price"><?= h(formatPrice($item['gia'])) ?></span>
   </div>
   <p class="menu-desc"><?= h($item['moTa'] ?? '') ?> <span class="tag"><?= h($item['tenDanhMuc']) ?></span></p>
+  <?php if ((currentUser()['vaiTro'] ?? '') === 'admin'): ?>
+    <div class="admin-product-actions"><a class="btn btn-ghost" href="<?= h(url('Product', 'edit', ['id'=>(int)$item['maSanPham']])) ?>">Sửa</a>
+      <form method="post" action="<?= h(url('Product', 'delete')) ?>" onsubmit="return confirm('Bạn chắc chắn muốn xóa sản phẩm này?')">
+        <?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$item['maSanPham'] ?>"><button class="btn btn-ghost btn-danger" type="submit">Xóa</button>
+      </form>
+    </div>
+  <?php endif; ?>
 </li>

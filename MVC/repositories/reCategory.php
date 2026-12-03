@@ -19,4 +19,12 @@ class reCategory {
                 ORDER BY c.maDanhMuc';
         return $this->conn->query($sql)->fetchAll();
     }
+    public function create($name) {
+        $stmt=$this->conn->prepare('INSERT INTO tblDanhMuc (tenDanhMuc) VALUES (:name)');
+        return $stmt->execute(['name'=>$name]);
+    }
+    public function delete($id) {
+        $stmt=$this->conn->prepare('DELETE FROM tblDanhMuc WHERE maDanhMuc=:id');
+        return $stmt->execute(['id'=>$id]);
+    }
 }

@@ -58,6 +58,10 @@ if ($cur === false) $cur = 0;
     <?php elseif ($order['trangThai'] !== 'da_huy'): ?>
       <p class="notice">Quán đã tiếp nhận đơn nên không thể hủy trực tuyến. Vui lòng liên hệ quán nếu cần hỗ trợ.</p>
     <?php endif; ?>
+    <form method="post" action="<?= h(url('Order','repurchase')) ?>" class="order-repurchase-form">
+      <?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$order['maDonHang'] ?>">
+      <button class="btn" type="submit">Mua lại đơn này</button>
+    </form>
   </section>
 </div>
 <?php require __DIR__ . '/../layout/footer.php'; ?>

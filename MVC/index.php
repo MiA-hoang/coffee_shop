@@ -3,11 +3,12 @@ require_once __DIR__ . '/config/helpers.php';
 header('Referrer-Policy: no-referrer');
 // Whitelist of controller => actions. Anything else is a 404.
 $routes = [
+    'Admin'    => ['index' => ['GET'], 'report' => ['GET'], 'orders' => ['GET'], 'orderDetail' => ['GET'], 'updateOrderStatus' => ['POST'], 'customers' => ['GET'], 'customerDetail' => ['GET'], 'updateCustomer' => ['POST']],
     'Home'     => ['index' => ['GET']],
-    'Product'  => ['index' => ['GET'], 'detail' => ['GET'], 'create' => ['GET'], 'store' => ['POST'], 'report' => ['GET']],
-    'Category' => ['index' => ['GET']],
+    'Product'  => ['index' => ['GET'], 'detail' => ['GET'], 'create' => ['GET'], 'store' => ['POST'], 'edit' => ['GET'], 'update' => ['POST'], 'delete' => ['POST'], 'report' => ['GET'], 'review' => ['POST'], 'adminReviews' => ['GET'], 'respondReview' => ['POST'], 'deleteReview' => ['POST']],
+    'Category' => ['index' => ['GET'], 'create' => ['POST'], 'delete' => ['POST']],
     'Cart'     => ['index' => ['GET'], 'add' => ['POST'], 'update' => ['POST'], 'remove' => ['POST']],
-    'Order'    => ['index' => ['GET'], 'detail' => ['GET'], 'checkout' => ['GET'], 'place' => ['POST'], 'cancel' => ['POST']],
+    'Order'    => ['index' => ['GET'], 'detail' => ['GET'], 'checkout' => ['GET'], 'place' => ['POST'], 'cancel' => ['POST'], 'repurchase' => ['POST']],
     'Account'  => ['index' => ['GET', 'POST']],
     'Auth'     => [
         'login' => ['GET', 'POST'], 'register' => ['GET', 'POST'],

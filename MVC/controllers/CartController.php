@@ -43,7 +43,8 @@ class CartController {
         }
         if ($qty === false || $qty < 1) $qty = 1;
         $_SESSION['cart'][$id] = min(self::MAX_QTY, (int)($_SESSION['cart'][$id] ?? 0) + $qty);
-        $this->redirectCart('ok', 'Đã thêm vào giỏ hàng.');
+        header('Location: ' . url('Product', 'detail', ['id' => $id, 'added' => '1']), true, 303);
+        exit;
     }
 
     public function update() {

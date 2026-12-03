@@ -1,5 +1,6 @@
 <?php require __DIR__ . '/../layout/header.php'; ?>
 <h1>Thực đơn</h1>
+<?php if (!empty($_SESSION['adminFlash'])): $flash=$_SESSION['adminFlash']; unset($_SESSION['adminFlash']); ?><p class="<?= $flash['type']==='error' ? 'errors' : 'notice' ?>"><?= h($flash['message']) ?></p><?php endif; ?>
 <form method="get" class="filter">
   <input type="hidden" name="controller" value="Product">
   <input type="hidden" name="action" value="index">
