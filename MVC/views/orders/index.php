@@ -8,6 +8,13 @@
     <?php if ($flash['type'] === 'error'): ?><div class="errors"><p><?= h($flash['msg']) ?></p></div><?php else: ?><p class="notice"><?= h($flash['msg']) ?></p><?php endif; ?>
   <?php endif; ?>
 
+  <?php if (!empty($reviewPrompts)): ?>
+    <aside class="review-order-notice" role="status" aria-label="Mời đánh giá sản phẩm">
+      <div><span class="review-order-notice-icon" aria-hidden="true">☕</span><div><strong>Đơn hàng đã hoàn thành! Bạn thấy các món thế nào?</strong><p>Chia sẻ cảm nhận để giúp Nâu Coffee phục vụ tốt hơn.</p></div></div>
+      <ul><?php foreach ($reviewPrompts as $prompt): ?><li><a href="<?= h(url('Product', 'detail', ['id' => (int)$prompt['maSanPham']])) ?>#reviews">Đánh giá <?= h($prompt['tenSanPham']) ?> <span aria-hidden="true">→</span></a></li><?php endforeach; ?></ul>
+    </aside>
+  <?php endif; ?>
+
   <?php $tabs = [
     'all' => 'Tất cả',
     Order::STATUS_PENDING => 'Chờ xác nhận',
@@ -42,7 +49,7 @@
           <div class="my-order-summary"><span><?= h(date('d/m/Y · H:i', strtotime($o['ngayDat']))) ?> <i>·</i> <?= (int)$o['soMon'] ?> món</span><strong>Thành tiền: <b><?= h(formatPrice($o['tongTien'])) ?></b></strong></div>
           <footer class="my-order-actions">
             <?php if (Order::canCancel($o['trangThai'])): ?><form method="post" action="<?= h(url('Order', 'cancel')) ?>" onsubmit="return confirm('Bạn có chắc muốn hủy đơn hàng này?');"><?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$o['maDonHang'] ?>"><button class="btn btn-ghost" type="submit">Hủy đơn</button></form><?php endif; ?>
-            <?php if (in_array($o['trangThai'], [Order::STATUS_DONE, Order::STATUS_CANCELLED], true)): ?><form method="post" action="<?= h(url('Order', 'repurchase')) ?>"><?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$o['maDonHang'] ?>"><button class="btn btn-ghost" type="submit">Mua lại</button></form><?php endif; ?>
+            <form method="post" action="<?= h(url('Order', 'repurchase')) ?>"><?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$o['maDonHang'] ?>"><button class="btn btn-ghost" type="submit">Mua lại</button></form>
             <a class="btn" href="<?= h($detailUrl) ?>">Xem chi tiết</a>
           </footer>
         </article>

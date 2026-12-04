@@ -40,9 +40,9 @@
 
   <div class="container footer-bottom">
     <p>&copy; <?= date('Y') ?> <?= h(SITE_NAME) ?>. Bảo lưu mọi quyền.</p>
-    <p><a href="<?= h(url('Product', 'create')) ?>">Thêm món</a> · <a href="<?= h(url('Product', 'report')) ?>">Báo cáo</a></p>
+    <?php if ((currentUser()['vaiTro'] ?? '') === 'admin'): ?><p><a href="<?= h(url('Product', 'create')) ?>">Thêm món</a> · <a href="<?= h(url('Admin', 'report')) ?>">Báo cáo</a></p><?php endif; ?>
   </div>
 </footer>
-<script src="assets/js/main.js?v=2" defer></script>
+<script src="assets/js/main.js?v=4" defer></script>
 </body>
 </html>

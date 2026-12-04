@@ -31,6 +31,7 @@ class OrderController {
             $orderCounts['all']++;
             if (isset($orderCounts[$order['trangThai']])) $orderCounts[$order['trangThai']]++;
         }
+        $reviewPrompts = $this->orders->getReviewPrompts((int)currentUser()['maNguoiDung']);
         $orders = $statusFilter === 'all' ? $allOrders : array_values(array_filter($allOrders, static function ($order) use ($statusFilter) { return $order['trangThai'] === $statusFilter; }));
         $flash = $this->takeFlash();
         $pageTitle = 'Đơn hàng của tôi';

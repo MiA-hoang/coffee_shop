@@ -38,8 +38,10 @@ code { background: #efe6d7; padding: 1px 6px; border-radius: 4px; }
   padding: .85rem 1.7rem; border-radius: 999px; border: 1.5px solid transparent;
   background: var(--moss); color: var(--cream-2);
   font: inherit; font-weight: 500; font-size: .95rem; text-decoration: none; cursor: pointer;
-  transition: background .25s, color .25s, border-color .25s;
+  transition: background .25s, color .25s, border-color .25s, transform .22s ease, box-shadow .25s ease;
 }
+.btn:hover, button:not(.nav-toggle):hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(36,24,16,.12); }
+.btn:active, button:not(.nav-toggle):active { transform: translateY(0) scale(.97); box-shadow: none; }
 button:hover { background: var(--moss-d); }
 .btn-light { background: var(--espresso); color: var(--cream); }
 .btn-light:hover { background: var(--brown-2); }
@@ -89,17 +91,25 @@ button:hover { background: var(--moss-d); }
 .hero-visual::before {
   content: ""; position: absolute; inset: 6% -5% -5% 8%;
   border-radius: 50% 50% 18px 18px / 40% 40% 18px 18px; background: var(--sand);
+  animation: hero-float 11s ease-in-out 1.2s infinite;
 }
 .hero-visual img {
   position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover;
   border-radius: 50% 50% 16px 16px / 40% 40% 16px 16px;
   box-shadow: 0 24px 60px rgba(59, 42, 32, .16);
+  animation: hero-arrive 1.25s cubic-bezier(.2,.7,.2,1) .16s both;
 }
+.hero-text > * { opacity: 0; animation: hero-arrive 1.05s cubic-bezier(.2,.7,.2,1) both; }
+.hero-text > :nth-child(1) { animation-delay: .05s; }
+.hero-text > :nth-child(2) { animation-delay: .2s; }
+.hero-text > :nth-child(3) { animation-delay: .35s; }
+.hero-text > :nth-child(4) { animation-delay: .5s; }
 .hero-image-caption {
   position: absolute; right: -8px; bottom: 24px; max-width: 220px; padding: .8rem 1rem;
   border: 1px solid rgba(59, 42, 32, .12); border-radius: 12px; background: var(--cream-2);
   color: var(--brown); font-family: var(--serif); font-size: 1.15rem; line-height: 1.4;
   box-shadow: 0 12px 30px rgba(59, 42, 32, .12);
+  animation: hero-arrive 1s cubic-bezier(.2,.7,.2,1) .6s both;
 }
 @keyframes hero-arrive { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes hero-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
@@ -134,6 +144,8 @@ button:hover { background: var(--moss-d); }
 .card:hover .card-image-link img { transform: scale(1.04); }
 .card-media svg { width: 50%; height: auto; transition: transform .4s; }
 .card:hover .card-media svg { transform: translateY(-4px); }
+.card { border-radius: 16px; transition: transform .4s cubic-bezier(.2,.7,.2,1), box-shadow .4s ease; }
+.card:hover { transform: translateY(-6px); box-shadow: 0 18px 36px rgba(59,42,32,.11); }
 .card-body { padding-top: 1rem; }
 .card-title-row { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .35rem; }
 .card h3 { font-size: 1.55rem; }
@@ -167,7 +179,8 @@ button:hover { background: var(--moss-d); }
 .page { padding-top: 40px; padding-bottom: 56px; }
 .page h1 { margin-bottom: 20px; }
 .menu { border-top: 1px solid var(--sand); }
-.menu-item { padding: 16px 0; border-bottom: 1px solid var(--sand); }
+.menu-item { padding: 16px 0; border-bottom: 1px solid var(--sand); transition: background .25s ease, padding .25s ease; }
+.menu-item:hover { padding-inline: 10px; background: rgba(233,220,198,.22); }
 .menu-line { display: flex; align-items: baseline; gap: 10px; }
 .menu-thumb { flex: 0 0 76px; display: block; width: 76px; height: 66px; overflow: hidden; border-radius: 10px; align-self: center; }
 .menu-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
@@ -335,6 +348,7 @@ th { font-weight: 600; border-bottom: 2px solid var(--espresso); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .hero-text > * { opacity: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 /* Giỏ hàng, thanh toán, đơn hàng */
@@ -448,10 +462,11 @@ th { font-weight: 600; border-bottom: 2px solid var(--espresso); }
 
 /* Full admin workspace, matching the coffee shop back-office design. */
 body:has(.admin-layout) { background: #f4ecdf; }
-body:has(.admin-layout) .site-header, body:has(.admin-layout) .site-footer { display: none; }
+body:has(.admin-layout) .site-header { display: none; }
+body:has(.admin-layout) .site-footer { display: block; width: calc(100% - 252px); margin-left: 252px; padding-top: 2.6rem; }
 body:has(.admin-layout) .container.page { width: auto; max-width: none; margin: 0; padding: 34px 40px 52px 292px; }
 body:has(.admin-layout) .admin-main .container.page { width: 100%; max-width: none; margin: 0; padding: 8px 0 36px; }
-body:has(.admin-layout) main { min-height: 100vh; }
+body:has(.admin-layout) main { min-height: 0; }
 .admin-layout { display: block; }
 .admin-sidebar { position: fixed; z-index: 70; inset: 0 auto 0 0; display: flex; flex-direction: column; gap: 7px; width: 252px; height: 100vh; height: 100dvh; overflow: hidden; padding: 24px 18px 16px; border: 0; border-radius: 0; background: #241810; box-shadow: none; color: #d7c6af; }
 .admin-sidebar-nav { display: flex; flex: 1 1 auto; flex-direction: column; gap: 7px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #66503d transparent; }
@@ -466,6 +481,7 @@ body:has(.admin-layout) main { min-height: 100vh; }
 .admin-sidebar a span { width: 20px; color: #d3c1a9; font-size: 1.05rem; text-align: center; }
 .admin-sidebar a:hover, .admin-sidebar a.active { background: #49392c; color: #fffaf2; }
 .admin-sidebar a.active { font-weight: 600; }
+.admin-notification-count { display: inline-grid; place-items: center; min-width: 21px; height: 21px; margin-left: auto; padding: 0 6px; border-radius: 999px; background: #bd633c; color: #fffaf2; font-size: .68rem; font-style: normal; font-weight: 700; }
 .admin-sidebar .admin-sidebar-section { margin-top: 13px; }
 .admin-sidebar .admin-sidebar-add { margin-top: 4px; }
 .admin-sidebar-user { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; margin-top: 8px; padding-top: 13px; border-top: 1px solid rgba(233,220,198,.16); font-size: .8rem; }
@@ -520,6 +536,7 @@ body:has(.admin-layout) main { min-height: 100vh; }
 .admin-customers-report { margin-top: 18px; }
 @media (max-width: 980px) { body:has(.admin-layout) .container.page { padding: 28px 24px 42px 272px; } .admin-dashboard-grid, .admin-lower-grid { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { body:has(.admin-layout) .container.page { padding: 12px 14px 32px; } .admin-sidebar { position: static; width: 100%; height: auto; overflow: visible; margin: -12px -14px 22px; padding: 12px 14px; } .admin-brand { margin: 0 5px 6px; } .admin-sidebar-title, .admin-sidebar-user { display: none; } .admin-sidebar-nav { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; overflow: visible; } .admin-sidebar a:not(.admin-brand) { flex: 0 0 auto; min-height: 40px; padding: 8px; font-size: .78rem; } .admin-sidebar { flex-direction: row; flex-wrap: wrap; } .admin-sidebar .admin-sidebar-add { margin: 0; } .admin-welcome { align-items: start; flex-direction: column; } .admin-metric-grid { grid-template-columns: 1fr; gap: 10px; } .admin-metric { min-height: 100px; } .admin-stat-strip { grid-template-columns: repeat(2, 1fr); } .admin-recent-order { grid-template-columns: minmax(0,1fr) auto; } .admin-recent-order .status { grid-column: 1; } .admin-open-order { grid-column: 2; grid-row: 1 / span 2; } }
+@media (max-width: 700px) { body:has(.admin-layout) .site-footer { width: 100%; margin-left: 0; } }
 /* Admin pages opened through the shared customer layout need a content column beside the fixed sidebar. */
 body:has(.admin-site-shell) .container.page { width: auto; max-width: none; margin: 0; padding: 34px 40px 52px; }
 body:has(.admin-site-shell) .admin-main .container.page { padding: 34px 40px 52px; }
@@ -588,6 +605,19 @@ body:has(.admin-site-shell) > .admin-site-shell > .admin-main { width: calc(100%
 .stars { color: #c58820; letter-spacing: .08em; white-space: nowrap; }
 .review-item p { margin: 12px 0; color: var(--brown-2); line-height: 1.65; overflow-wrap: anywhere; }
 .review-item time { color: #9a846e; font-size: .77rem; }
+.review-order-notice { display: grid; gap: 14px; margin: 0 0 22px; padding: 18px 20px; border: 1px solid #d7e1ce; border-radius: 14px; background: #f1f5ec; color: var(--moss-d); }
+.review-order-notice > div { display: flex; align-items: center; gap: 13px; }
+.review-order-notice-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%; background: #e2ead9; font-size: 1.25rem; }
+.review-order-notice p { margin-top: 3px; color: var(--brown-2); }
+.review-order-notice ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 0 0 55px; list-style: none; }
+.review-order-notice li a { display: inline-flex; gap: 7px; align-items: center; padding: 8px 12px; border: 1px solid #cbd8bf; border-radius: 999px; color: var(--moss-d); text-decoration: none; font-weight: 600; }
+.review-order-notice li a:hover { background: #e5eddd; }
+.review-admin-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.review-admin-filters a { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--brown-2); text-decoration: none; }
+.review-admin-filters a.active { border-color: var(--moss); background: #edf0e8; color: var(--moss-d); font-weight: 600; }
+.motion-ready [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .65s cubic-bezier(.2,.7,.2,1) var(--reveal-delay, 0ms), transform .65s cubic-bezier(.2,.7,.2,1) var(--reveal-delay, 0ms); }
+.motion-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+html.motion-ready body:has(.hero) [data-reveal] { transition-duration: .95s; }
 .review-admin-reply { margin: 14px 0 8px 18px; padding: 13px 16px; border-left: 3px solid var(--moss); border-radius: 0 12px 12px 0; background: #f3f5ee; }
 .review-admin-reply strong { color: var(--moss-d); font-size: .9rem; }
 .review-admin-reply p { margin: 7px 0; }

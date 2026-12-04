@@ -48,8 +48,8 @@
     </div>
   <?php elseif ($hasReviewed): ?>
     <?php if (empty($reviewSuccess)): ?><p class="review-success">Bạn đã gửi đánh giá cho sản phẩm này.</p><?php endif; ?>
-  <?php elseif (!$hasOrdered): ?>
-    <div class="review-gate"><span class="review-gate-icon" aria-hidden="true">☕</span><div><strong>Đánh giá sau khi đặt hàng</strong><p>Bạn có thể đánh giá món này sau khi đặt hàng thành công. Đơn đã hủy không được tính.</p></div></div>
+  <?php elseif (!$hasPurchased): ?>
+    <div class="review-gate"><span class="review-gate-icon" aria-hidden="true">☕</span><div><strong>Đánh giá sau khi đơn hoàn thành</strong><p>Bạn có thể đánh giá món này sau khi quán hoàn tất đơn hàng có món này.</p></div></div>
   <?php else: ?>
     <form class="review-form" method="post" action="<?= h(url('Product', 'review')) ?>">
       <?= csrfField() ?>

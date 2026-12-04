@@ -5,10 +5,8 @@ require_once __DIR__ . '/../repositories/reCategory.php';
 class ProductController {
     private $repository;
     private $categoryRepository;
-    private $db;
     public function __construct() {
         $db = (new Database())->connect();
-        $this->db = $db;
         $this->repository = new reProduct($db);
         $this->categoryRepository = new reCategory($db);
     }
@@ -16,20 +14,18 @@ class ProductController {
         $categories = $this->categoryRepository->getAll();
         $rawQ = $_GET['q'] ?? '';
         $rawCategoryId = $_GET['maDanhMuc'] ?? '';
-        // Wrong parameter type (e.g. an array) -> HTTP 400
         if (!is_string($rawQ) || !is_string($rawCategoryId)) { http_response_code(400); exit('Invalid parameters.'); }
         $q = trim($rawQ);
         $rawCategoryId = trim($rawCategoryId);
         $categoryId = null;
         if ($rawCategoryId !== '') {
-            // Not a positive number, or no such category -> HTTP 400
             if (!ctype_digit($rawCategoryId) || (int)$rawCategoryId <= 0 || !$this->categoryRepository->exists((int)$rawCategoryId)) {
                 http_response_code(400); exit('Invalid category.');
             }
             $categoryId = (int)$rawCategoryId;
         }
         $items = $this->repository->getAll($q, $categoryId);
-        $pageTitle = 'Thực đơn';
+        $pageTitle = 'Menu';
         require __DIR__ . '/../views/products/index.php';
     }
     public function detail() {
@@ -37,42 +33,80 @@ class ProductController {
         if (!is_string($rawId) || !ctype_digit($rawId) || (int)$rawId <= 0) { http_response_code(400); exit('Invalid product id.'); }
         $item = $this->repository->getDetail((int)$rawId);
         if (!$item) { http_response_code(404); exit('Product not found.'); }
-        $summaryStmt = $this->db->prepare('SELECT COUNT(*) AS soDanhGia, COALESCE(AVG(soSao), 0) AS diemTrungBinh FROM tblDanhGiaSanPham WHERE maSanPham = :id');
-        $summaryStmt->execute(['id' => (int)$rawId]);
-        $reviewSummary = $summaryStmt->fetch();
-        $replyColumns = $this->reviewReplyColumnsExist();
-        $replySelect = $replyColumns ? 'r.phanHoiAdmin, r.ngayPhanHoi' : 'NULL AS phanHoiAdmin, NULL AS ngayPhanHoi';
-        $reviewsStmt = $this->db->prepare("SELECT COALESCE(u.hoTen, r.tenNguoiDanhGia, 'Khách hàng') AS tenHienThi, r.soSao, r.binhLuan, r.ngayTao, $replySelect FROM tblDanhGiaSanPham r LEFT JOIN tblNguoiDung u ON u.maNguoiDung = r.maNguoiDung WHERE r.maSanPham = :id ORDER BY r.ngayTao DESC");
-        $reviewsStmt->execute(['id' => (int)$rawId]);
-        $reviews = $reviewsStmt->fetchAll();
+        $reviews = $this->repository->getReviews((int)$rawId);
+        $reviewSummary = $this->repository->getReviewSummary((int)$rawId);
         $loggedInUser = currentUser();
-        $hasReviewed = false;
-        $hasOrdered = false;
-        if ($loggedInUser && ($loggedInUser['vaiTro'] ?? '') === 'customer') {
-            $stmt=$this->db->prepare('SELECT 1 FROM tblDanhGiaSanPham WHERE maSanPham=:pid AND maNguoiDung=:uid LIMIT 1');
-            $stmt->execute(['pid'=>(int)$rawId,'uid'=>(int)$loggedInUser['maNguoiDung']]);
-            $hasReviewed=(bool)$stmt->fetchColumn();
-            $stmt=$this->db->prepare("SELECT 1 FROM tblDonHang o JOIN tblChiTietDonHang d ON d.maDonHang=o.maDonHang WHERE o.maNguoiDung=:uid AND o.trangThai <> 'da_huy' AND d.maSanPham=:pid LIMIT 1");
-            $stmt->execute(['uid'=>(int)$loggedInUser['maNguoiDung'],'pid'=>(int)$rawId]);
-            $hasOrdered=(bool)$stmt->fetchColumn();
-        }
-        $reviewSuccess=$_SESSION['reviewSuccess'] ?? null;
-        unset($_SESSION['reviewSuccess']);
-        $reviewErrors=$_SESSION['reviewErrors'] ?? []; unset($_SESSION['reviewErrors']);
+        $hasReviewed = $loggedInUser
+            ? $this->repository->hasUserReviewed((int)$rawId, (int)$loggedInUser['maNguoiDung'])
+            : false;
+        $hasPurchased = $loggedInUser
+            ? $this->repository->hasUserPurchased((int)$rawId, (int)$loggedInUser['maNguoiDung'])
+            : false;
+        $reviewErrors = $_SESSION['review_errors'] ?? [];
+        $reviewSuccess = $_SESSION['review_success'] ?? null;
+        unset($_SESSION['review_errors'], $_SESSION['review_success']);
         $pageTitle = $item['tenSanPham'];
         require __DIR__ . '/../views/products/detail.php';
+    }
+     public function review() {
+        requireLogin();
+        $rawId = $_POST['maSanPham'] ?? '';
+        if (!is_string($rawId) || !ctype_digit($rawId) || (int)$rawId <= 0) {
+            http_response_code(400);
+            exit('Mã sản phẩm không hợp lệ.');
+        }
+        $productId = (int)$rawId;
+        if (!$this->repository->getDetail($productId)) {
+            http_response_code(404);
+            exit('Không tìm thấy sản phẩm.');
+        }
+        $userId = (int)currentUser()['maNguoiDung'];
+        if (!$this->repository->hasUserPurchased($productId, $userId)) {
+            $_SESSION['review_errors'] = ['Bạn cần đặt sản phẩm này thành công trước khi gửi đánh giá.'];
+            header('Location: ' . url('Product', 'detail', ['id' => $productId]) . '#reviews', true, 303);
+            exit;
+        }
+        if ($this->repository->hasUserReviewed($productId, $userId)) {
+            $_SESSION['review_errors'] = ['Bạn đã đánh giá sản phẩm này rồi.'];
+            header('Location: ' . url('Product', 'detail', ['id' => $productId]) . '#reviews', true, 303);
+            exit;
+        }
+        $rating = filter_var($_POST['soSao'] ?? null, FILTER_VALIDATE_INT);
+        $comment = isset($_POST['binhLuan']) && is_string($_POST['binhLuan'])
+            ? trim($_POST['binhLuan']) : '';
+        $errors = [];
+        if ($rating === false || $rating < 1 || $rating > 5) {
+            $errors[] = 'Vui lòng chọn số sao từ 1 đến 5.';
+        }
+        if ($comment === '' || mb_strlen($comment, 'UTF-8') > 2000) {
+            $errors[] = 'Bình luận cần có từ 1 đến 2.000 ký tự.';
+        }
+
+        if ($errors) {
+            $_SESSION['review_errors'] = $errors;
+        } else {
+            try {
+                $this->repository->addReview($productId, $userId, (string)currentUser()['hoTen'], (int)$rating, $comment);
+                $_SESSION['review_success'] = 'Đánh giá của bạn đã được đăng. Cảm ơn bạn đã chia sẻ cảm nhận!';
+            } catch (PDOException $e) {
+                $_SESSION['review_errors'] = ['Bạn đã đánh giá sản phẩm này rồi hoặc hệ thống đang bận.'];
+            }
+        }
+
+        header('Location: ' . url('Product', 'detail', ['id' => $productId]) . '#reviews', true, 303);
+        exit;
     }
     public function create() {
         requireRole('admin');
         $categories = $this->categoryRepository->getAll();
-        $values = []; $errors = []; $isEditing = false;
-        $pageTitle = 'Thêm sản phẩm';
+        $values = []; $errors = [];
+        $pageTitle = 'Add product';
         require __DIR__ . '/../views/products/add.php';
     }
     public function store() {
         requireRole('admin');
         $categories = $this->categoryRepository->getAll();
-        $values = $_POST; $errors = []; $isEditing = false;
+        $values = $_POST; $errors = [];
         $name = isset($values['tenSanPham']) && is_string($values['tenSanPham']) ? trim($values['tenSanPham']) : '';
         $price = isset($values['gia']) && is_string($values['gia']) ? trim($values['gia']) : '';
         $desc = isset($values['moTa']) && is_string($values['moTa']) ? trim($values['moTa']) : '';
@@ -85,168 +119,62 @@ class ProductController {
         if (!$validCategory) $errors[] = 'Please choose a valid category.';
         $values['tenSanPham'] = $name;
         $values['moTa'] = $desc;
-        $image = null;
-        if (!$errors) $image = $this->uploadProductImage(null, $errors);
         if (!$errors) {
-            $product = new Product(null, $name, (int)$price, $desc === '' ? null : $desc, $image, (int)$categoryId);
+            $product = new Product(null, $name, (int)$price, $desc === '' ? null : $desc, null, (int)$categoryId);
             if ($this->repository->create($product)) {
-                $_SESSION['adminFlash'] = ['type'=>'success','message'=>'Đã thêm sản phẩm mới.'];
                 header('Location: ' . url('Product'), true, 303);
                 exit;
             }
             $errors[] = 'Could not save the product. Please try again.';
         }
-        $pageTitle = 'Thêm sản phẩm';
+        $pageTitle = 'Add product';
         require __DIR__ . '/../views/products/add.php';
     }
-    public function update() {
+    public function adminReviews() {
         requireRole('admin');
-        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
-        $current = ($id && $id > 0) ? $this->repository->getById($id) : null;
-        if (!$current) { http_response_code(404); exit('Không tìm thấy sản phẩm.'); }
-        $categories = $this->categoryRepository->getAll(); $values = $_POST; $errors = [];
-        $name = isset($values['tenSanPham']) && is_string($values['tenSanPham']) ? trim($values['tenSanPham']) : '';
-        $price = isset($values['gia']) && is_string($values['gia']) ? trim($values['gia']) : '';
-        $desc = isset($values['moTa']) && is_string($values['moTa']) ? trim($values['moTa']) : '';
-        $categoryId = $values['maDanhMuc'] ?? '';
-        if ($name === '' || mb_strlen($name, 'UTF-8') > 150) $errors[] = 'Tên sản phẩm bắt buộc, tối đa 150 ký tự.';
-        if (!ctype_digit($price) || (int)$price < 1 || (int)$price > 10000000) $errors[] = 'Giá phải từ 1 đến 10.000.000 đồng.';
-        if (mb_strlen($desc, 'UTF-8') > 500) $errors[] = 'Mô tả tối đa 500 ký tự.';
-        if (!((is_string($categoryId) || is_int($categoryId)) && ctype_digit((string)$categoryId) && (int)$categoryId > 0 && $this->categoryRepository->exists((int)$categoryId))) $errors[] = 'Vui lòng chọn danh mục hợp lệ.';
-        $image = $current->hinhAnh;
-        if (!$errors) $image = $this->uploadProductImage($current->hinhAnh, $errors);
-        $values = array_merge($values, ['tenSanPham'=>$name,'gia'=>$price,'moTa'=>$desc,'maDanhMuc'=>$categoryId,'hinhAnh'=>$image]);
-        $isEditing = true; $productId = (int)$id;
-        if (!$errors) {
-            $product = new Product((int)$id,$name,(int)$price,$desc === '' ? null : $desc,$image,(int)$categoryId);
-            if ($this->repository->update($product)) { $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã cập nhật sản phẩm.']; header('Location: '.url('Product'),true,303); exit; }
-            $errors[] = 'Không thể lưu sản phẩm.';
+        $status = $_GET['status'] ?? 'unanswered';
+        if (!is_string($status) || !in_array($status, ['unanswered', 'all'], true)) {
+            http_response_code(400); exit('Bộ lọc đánh giá không hợp lệ.');
         }
-        $pageTitle = 'Sửa sản phẩm';
-        require __DIR__ . '/../views/products/add.php';
+        $reviews = $this->repository->getReviewsForAdmin($status === 'unanswered');
+        $pageTitle = 'Quản lý đánh giá';
+        require __DIR__ . '/../views/products/admin_reviews.php';
     }
-    public function delete() {
+
+    public function respondReview() {
         requireRole('admin');
-        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
-        if (!$id || $id < 1) { http_response_code(400); exit('Mã sản phẩm không hợp lệ.'); }
-        $reviewCheck=$this->db->prepare('SELECT COUNT(*) FROM tblDanhGiaSanPham WHERE maSanPham=:id');
-        $reviewCheck->execute(['id'=>$id]);
-        if ((int)$reviewCheck->fetchColumn()>0) {
-            $_SESSION['adminFlash']=['type'=>'error','message'=>'Sản phẩm đã có đánh giá nên không thể xóa.'];
+        $rawId = $_POST['maDanhGia'] ?? '';
+        $reply = $_POST['phanHoiAdmin'] ?? null;
+        if (!is_string($rawId) || !ctype_digit($rawId) || (int)$rawId <= 0 || !is_string($reply)) {
+            http_response_code(400); exit('Dữ liệu phản hồi không hợp lệ.');
+        }
+        $reply = trim($reply);
+        if (mb_strlen($reply, 'UTF-8') > 2000) {
+            $_SESSION['adminFlash'] = ['type' => 'error', 'message' => 'Phản hồi không được vượt quá 2.000 ký tự.'];
         } else {
-            try { $this->repository->delete($id); $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã xóa sản phẩm.']; }
-            catch (PDOException $e) { $_SESSION['adminFlash']=['type'=>'error','message'=>'Sản phẩm đã xuất hiện trong đơn hàng nên không thể xóa.']; }
+            $this->repository->updateReviewReply((int)$rawId, $reply);
+            $_SESSION['adminFlash'] = ['type' => 'success', 'message' => $reply === '' ? 'Đã xóa phản hồi.' : 'Đã lưu phản hồi cho khách hàng.'];
         }
-        header('Location: '.url('Product'),true,303); exit;
+        header('Location: ' . url('Product', 'adminReviews'), true, 303);
+        exit;
     }
-    private function uploadProductImage($existing, &$errors) {
-        if (!isset($_FILES['hinhAnh']) || $_FILES['hinhAnh']['error'] === UPLOAD_ERR_NO_FILE) return $existing;
-        $file = $_FILES['hinhAnh'];
-        if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 5 * 1024 * 1024 || !is_uploaded_file($file['tmp_name'])) { $errors[]='Ảnh phải nhỏ hơn 5 MB.'; return $existing; }
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-        $extensions = ['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'];
-        if (!isset($extensions[$mime]) || !getimagesize($file['tmp_name'])) { $errors[]='Ảnh chỉ nhận JPG, PNG hoặc WebP.'; return $existing; }
-        $name = bin2hex(random_bytes(12)).'.'.$extensions[$mime];
-        if (!move_uploaded_file($file['tmp_name'],__DIR__.'/../assets/images/products/'.$name)) { $errors[]='Không lưu được ảnh sản phẩm.'; return $existing; }
-        return $name;
-    }
-    public function edit() {
+
+    public function deleteReview() {
         requireRole('admin');
-        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
-        $product = ($id && $id > 0) ? $this->repository->getById($id) : null;
-        if (!$product) { http_response_code(404); exit('KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m.'); }
-        $categories = $this->categoryRepository->getAll();
-        $values = ['tenSanPham'=>$product->tenSanPham,'gia'=>$product->gia,'moTa'=>$product->moTa,'maDanhMuc'=>$product->maDanhMuc,'hinhAnh'=>$product->hinhAnh];
-        $errors = []; $isEditing = true; $productId = (int)$id;
-        $pageTitle = 'Sá»­a sáº£n pháº©m';
-        require __DIR__ . '/../views/products/add.php';
+        $rawId = $_POST['maDanhGia'] ?? '';
+        if (!is_string($rawId) || !ctype_digit($rawId) || (int)$rawId <= 0) {
+            http_response_code(400); exit('Mã đánh giá không hợp lệ.');
+        }
+        $this->repository->deleteReview((int)$rawId);
+        $_SESSION['adminFlash'] = ['type' => 'success', 'message' => 'Đã xóa đánh giá.'];
+        header('Location: ' . url('Product', 'adminReviews'), true, 303);
+        exit;
     }
+
     public function report() {
         requireRole('admin');
         $summary = $this->repository->summary();
         $pageTitle = 'Report';
         require __DIR__ . '/../views/products/report.php';
-    }
-    public function review() {
-        requireRole('customer');
-        $productId=filter_var($_POST['maSanPham'] ?? null,FILTER_VALIDATE_INT);
-        $stars=filter_var($_POST['soSao'] ?? null,FILTER_VALIDATE_INT);
-        $comment=$_POST['binhLuan'] ?? '';
-        $errors=[];
-        if (!$productId || $productId<1 || !$this->repository->getDetail($productId)) $errors[]='Không tìm thấy sản phẩm.';
-        if (!$stars || $stars<1 || $stars>5) $errors[]='Vui lòng chọn số sao từ 1 đến 5.';
-        if (!is_string($comment)) $comment='';
-        $comment=trim($comment);
-        $stmt=$this->db->prepare("SELECT 1 FROM tblDonHang o JOIN tblChiTietDonHang d ON d.maDonHang=o.maDonHang WHERE o.maNguoiDung=:uid AND o.trangThai <> 'da_huy' AND d.maSanPham=:pid LIMIT 1");
-        $stmt->execute(['uid'=>(int)currentUser()['maNguoiDung'],'pid'=>(int)$productId]);
-        if (!$stmt->fetchColumn()) $errors[]='Bạn chỉ có thể đánh giá sản phẩm sau khi đặt hàng thành công.';
-        if ($comment==='' || mb_strlen($comment,'UTF-8')>2000) $errors[]='Nội dung đánh giá bắt buộc và tối đa 2.000 ký tự.';
-        $stmt=$this->db->prepare('SELECT maDanhGia FROM tblDanhGiaSanPham WHERE maSanPham=:pid AND maNguoiDung=:uid LIMIT 1');
-        $stmt->execute(['pid'=>(int)$productId,'uid'=>(int)currentUser()['maNguoiDung']]);
-        if ($stmt->fetchColumn()) $errors[]='Bạn đã gửi đánh giá cho sản phẩm này.';
-        if ($errors) {
-            $_SESSION['reviewErrors']=$errors;
-        } else {
-            try {
-                $stmt=$this->db->prepare("INSERT INTO tblDanhGiaSanPham (maSanPham,maNguoiDung,tenNguoiDanhGia,soSao,binhLuan,trangThaiDuyet) VALUES (:pid,:uid,:name,:stars,:comment,'da_duyet')");
-                $stmt->execute(['pid'=>(int)$productId,'uid'=>(int)currentUser()['maNguoiDung'],'name'=>currentUser()['hoTen'],'stars'=>(int)$stars,'comment'=>$comment]);
-                $_SESSION['reviewSuccess']='Cảm ơn bạn! Đánh giá đã được đăng công khai.';
-            } catch (PDOException $e) { $_SESSION['reviewErrors']=['Bạn đã gửi đánh giá cho sản phẩm này.']; }
-        }
-        header('Location: '.url('Product','detail',['id'=>(int)$productId]).'#reviews',true,303); exit;
-    }
-    public function adminReviews() {
-        requireRole('admin');
-        try {
-            $this->ensureReviewReplyColumns();
-            $replyColumns = true;
-        } catch (PDOException $e) {
-            error_log('Nau Coffee: cannot prepare review reply columns - ' . $e->getMessage());
-            $replyColumns = false;
-        }
-        $canReply = $replyColumns;
-        $replySelect = $replyColumns ? 'r.phanHoiAdmin,r.ngayPhanHoi' : 'NULL AS phanHoiAdmin,NULL AS ngayPhanHoi';
-        $reviews=$this->db->query("SELECT r.maDanhGia,r.soSao,r.binhLuan,r.ngayTao,$replySelect,p.tenSanPham,COALESCE(u.hoTen,r.tenNguoiDanhGia,'Khách hàng') AS tenHienThi FROM tblDanhGiaSanPham r JOIN tblSanPham p ON p.maSanPham=r.maSanPham LEFT JOIN tblNguoiDung u ON u.maNguoiDung=r.maNguoiDung ORDER BY r.ngayTao DESC,r.maDanhGia DESC")->fetchAll();
-        $pageTitle='Đánh giá khách hàng';
-        require __DIR__.'/../views/products/admin_reviews.php';
-    }
-    public function respondReview() {
-        requireRole('admin');
-        if (!$this->reviewReplyColumnsExist()) {
-            $_SESSION['adminFlash']=['type'=>'error','message'=>'Cần chạy cập nhật database.sql để bật chức năng phản hồi đánh giá.'];
-            header('Location: '.url('Product','adminReviews'),true,303); exit;
-        }
-        $id=filter_var($_POST['maDanhGia'] ?? null,FILTER_VALIDATE_INT);
-        $reply=$_POST['phanHoiAdmin'] ?? '';
-        if (!$id || !is_string($reply) || mb_strlen(trim($reply),'UTF-8')>2000) { http_response_code(400); exit('Nội dung phản hồi không hợp lệ.'); }
-        $reply=trim($reply);
-        $stmt=$this->db->prepare('UPDATE tblDanhGiaSanPham SET phanHoiAdmin=:reply,ngayPhanHoi=:repliedAt WHERE maDanhGia=:id');
-        $stmt->execute(['reply'=>$reply===''?null:$reply,'repliedAt'=>$reply===''?null:date('Y-m-d H:i:s'),'id'=>$id]);
-        $_SESSION['adminFlash']=['type'=>'success','message'=>$reply===''?'Đã xóa phản hồi của quán.':'Đã lưu phản hồi cho đánh giá.'];
-        header('Location: '.url('Product','adminReviews'),true,303); exit;
-    }
-    public function deleteReview() {
-        requireRole('admin');
-        $id=filter_var($_POST['maDanhGia'] ?? null,FILTER_VALIDATE_INT);
-        if (!$id || $id<1) { http_response_code(400); exit('Mã đánh giá không hợp lệ.'); }
-        $stmt=$this->db->prepare('DELETE FROM tblDanhGiaSanPham WHERE maDanhGia=:id');
-        $stmt->execute(['id'=>$id]);
-        $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã xóa đánh giá.'];
-        header('Location: '.url('Product','adminReviews'),true,303); exit;
-    }
-    private function reviewReplyColumnsExist() {
-        $stmt=$this->db->query("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tblDanhGiaSanPham' AND COLUMN_NAME IN ('phanHoiAdmin','ngayPhanHoi')");
-        return (int)$stmt->fetchColumn() === 2;
-    }
-    private function ensureReviewReplyColumns() {
-        $columns = [
-            'phanHoiAdmin' => 'ALTER TABLE tblDanhGiaSanPham ADD COLUMN phanHoiAdmin VARCHAR(2000) NULL',
-            'ngayPhanHoi' => 'ALTER TABLE tblDanhGiaSanPham ADD COLUMN ngayPhanHoi DATETIME NULL',
-        ];
-        foreach ($columns as $name => $sql) {
-            $check = $this->db->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='tblDanhGiaSanPham' AND COLUMN_NAME=:name");
-            $check->execute(['name' => $name]);
-            if (!(int)$check->fetchColumn()) $this->db->exec($sql);
-        }
     }
 }

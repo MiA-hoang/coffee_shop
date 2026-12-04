@@ -85,6 +85,23 @@ class reOrder implements RepositoryInterface {
         return $orders;
     }
 
+    // Products from completed orders that the customer has not reviewed yet.
+    public function getReviewPrompts($userId) {
+        $stmt = $this->conn->prepare(
+            "SELECT DISTINCT p.maSanPham, p.tenSanPham
+             FROM tblDonHang o
+             INNER JOIN tblChiTietDonHang c ON c.maDonHang = o.maDonHang
+             INNER JOIN tblSanPham p ON p.maSanPham = c.maSanPham
+             LEFT JOIN tblDanhGiaSanPham r
+               ON r.maSanPham = p.maSanPham AND r.maNguoiDung = o.maNguoiDung
+             WHERE o.maNguoiDung = :uid AND o.trangThai = 'hoan_thanh'
+               AND r.maDanhGia IS NULL
+             ORDER BY p.tenSanPham"
+        );
+        $stmt->execute(['uid' => $userId]);
+        return $stmt->fetchAll();
+    }
+
     // Chi tiết một đơn (mảng, có khóa 'items'). Chỉ trả về nếu đơn thuộc đúng khách này.
     public function getDetail($orderId, $userId) {
         $stmt = $this->conn->prepare('SELECT * FROM tblDonHang WHERE maDonHang = :id AND maNguoiDung = :uid');

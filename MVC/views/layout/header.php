@@ -3,6 +3,16 @@
 // Đặt $fullWidth = true trước khi include để trang dùng toàn chiều rộng (trang chủ).
 $currentController = isset($_GET['controller']) && is_string($_GET['controller']) ? $_GET['controller'] : 'Home';
 $isAdmin = (currentUser()['vaiTro'] ?? '') === 'admin';
+$unansweredReviewCount = 0;
+if ($isAdmin) {
+    require_once __DIR__ . '/../../config/database.php';
+    try {
+        $notificationDb = (new Database())->connect();
+        $unansweredReviewCount = (int)$notificationDb->query("SELECT COUNT(*) FROM tblDanhGiaSanPham WHERE phanHoiAdmin IS NULL OR TRIM(phanHoiAdmin) = ''")->fetchColumn();
+    } catch (Throwable $e) {
+        $unansweredReviewCount = 0;
+    }
+}
 $adminShellOpen = $isAdmin && $currentController !== 'Admin';
 $nav = $isAdmin
     ? ['Admin' => 'Quản trị', 'Product' => 'Sản phẩm']
@@ -19,7 +29,7 @@ $cartCount = array_sum($_SESSION['cart'] ?? []);
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=30">
+<link rel="stylesheet" href="assets/css/style.css?v=33">
 </head>
 <body>
 <header class="site-header">

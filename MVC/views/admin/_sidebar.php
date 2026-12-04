@@ -4,7 +4,7 @@
   <p class="admin-sidebar-title">QUẢN LÝ</p>
   <a class="<?= ($currentController ?? ($_GET['controller'] ?? '')) === 'Admin' && ($_GET['action'] ?? 'index') === 'index' ? 'active' : '' ?>" href="<?= h(url('Admin')) ?>"><span>▦</span>Tổng quan</a>
   <a class="<?= in_array($_GET['action'] ?? '', ['orders', 'orderDetail'], true) ? 'active' : '' ?>" href="<?= h(url('Admin', 'orders')) ?>"><span>▤</span>Đơn hàng</a>
-  <a class="<?= ($_GET['action'] ?? '') === 'adminReviews' ? 'active' : '' ?>" href="<?= h(url('Product', 'adminReviews')) ?>"><span>☆</span>Đánh giá</a>
+  <a class="<?= ($_GET['action'] ?? '') === 'adminReviews' ? 'active' : '' ?>" href="<?= h(url('Product', 'adminReviews')) ?>"><span>☆</span>Đánh giá<?php if ($unansweredReviewCount > 0): ?><em class="admin-notification-count" aria-label="<?= (int)$unansweredReviewCount ?> đánh giá chưa phản hồi"><?= (int)$unansweredReviewCount ?></em><?php endif; ?></a>
   <a class="<?= in_array($_GET['action'] ?? '', ['customers', 'customerDetail'], true) ? 'active' : '' ?>" href="<?= h(url('Admin', 'customers')) ?>"><span>♙</span>Khách hàng</a>
   <a class="<?= ($currentController ?? '') === 'Product' && !in_array($_GET['action'] ?? '', ['report','adminReviews','respondReview','deleteReview'], true) ? 'active' : '' ?>" href="<?= h(url('Product')) ?>"><span>◇</span>Sản phẩm</a>
   <a class="<?= ($currentController ?? '') === 'Category' ? 'active' : '' ?>" href="<?= h(url('Category')) ?>"><span>▧</span>Danh mục</a>
