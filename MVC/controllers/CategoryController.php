@@ -20,6 +20,17 @@ class CategoryController {
         else { try { $this->repository->create($name); $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã thêm danh mục.']; } catch (PDOException $e) { $_SESSION['adminFlash']=['type'=>'error','message'=>'Tên danh mục đã tồn tại.']; } }
         header('Location: '.url('Category'),true,303); exit;
     }
+    public function update() {
+        requireRole('admin');
+        $id=filter_var($_POST['id'] ?? null,FILTER_VALIDATE_INT);
+        $name=$_POST['tenDanhMuc'] ?? '';
+        if (!$id || $id<1 || !is_string($name)) { http_response_code(400); exit('Thông tin danh mục không hợp lệ.'); }
+        $name=trim($name);
+        if ($name==='' || mb_strlen($name,'UTF-8')>100) $_SESSION['adminFlash']=['type'=>'error','message'=>'Tên danh mục phải có từ 1 đến 100 ký tự.'];
+        elseif (!$this->repository->exists($id)) $_SESSION['adminFlash']=['type'=>'error','message'=>'Không tìm thấy danh mục.'];
+        else { try { $this->repository->update($id,$name); $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã đổi tên danh mục.']; } catch (PDOException $e) { $_SESSION['adminFlash']=['type'=>'error','message'=>'Tên danh mục đã tồn tại.']; } }
+        header('Location: '.url('Category'),true,303); exit;
+    }
     public function delete() {
         requireRole('admin');
         $id=filter_var($_POST['id'] ?? null,FILTER_VALIDATE_INT);
