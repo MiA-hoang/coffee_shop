@@ -19,10 +19,13 @@
         <option value="<?= (int)$category['maDanhMuc'] ?>" <?= (string)($values['maDanhMuc'] ?? '') === (string)$category['maDanhMuc'] ? 'selected' : '' ?>><?= h($category['tenDanhMuc']) ?></option>
       <?php endforeach; ?>
     </select></div>
+  <div class="field"><label for="soLuongTon">Số lượng tồn kho</label>
+    <input id="soLuongTon" name="soLuongTon" type="number" min="0" max="100000" step="1" value="<?= h($values['soLuongTon'] ?? 0) ?>" required></div>
   <div class="field"><label for="moTa">Mô tả (không bắt buộc)</label>
     <textarea id="moTa" name="moTa" rows="3" maxlength="500"><?= h($values['moTa'] ?? '') ?></textarea></div>
   <div class="field"><label for="hinhAnh">Ảnh sản phẩm (JPG, PNG, WebP; tối đa 5 MB)</label>
-    <?php if (!empty($values['hinhAnh']) && ($currentImage = productImage($values['hinhAnh']))): ?><p><img class="admin-product-preview" src="<?= h($currentImage) ?>" alt="Ảnh hiện tại"></p><?php endif; ?>
+    <?php if (!empty($values['hinhAnh']) && ($currentImage = productImage($values['hinhAnh']))): ?><p><img class="admin-product-preview" src="<?= h($currentImage) ?>" alt="Ảnh hiện tại"></p>
+      <p><label><input type="checkbox" name="xoaAnh" value="1"> Xóa ảnh hiện tại (nếu không chọn ảnh mới)</label></p><?php endif; ?>
     <input id="hinhAnh" name="hinhAnh" type="file" accept="image/jpeg,image/png,image/webp"></div>
   <button><?= $isEditing ? 'Lưu thay đổi' : 'Lưu sản phẩm' ?></button>
 </form>

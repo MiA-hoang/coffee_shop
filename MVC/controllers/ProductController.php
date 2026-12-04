@@ -12,14 +12,14 @@ class ProductController {
         $this->repository = new reProduct($db);
         $this->categoryRepository = new reCategory($db);
     }
-    public function index() {
-        $categories = $this->categoryRepository->getAll();
-        $rawQ = $_GET['q'] ?? '';
-        $rawCategoryId = $_GET['maDanhMuc'] ?? '';
-        // Wrong parameter type (e.g. an array) -> HTTP 400
-        if (!is_string($rawQ) || !is_string($rawCategoryId)) { http_response_code(400); exit('Invalid parameters.'); }
-        $q = trim($rawQ);
-        $rawCategoryId = trim($rawCategoryId);
+    // Đọc & kiểm tra các tham số lọc dùng chung cho trang thực đơn và trang tồn kho.
+    private function readListParams($allowStockFilter) {
+        foreach (['q', 'maDanhMuc', 'giaMin', 'giaMax', 'sort', 'tonKho', 'page'] as $key) {
+            // Wrong parameter type (e.g. an array) -> HTTP 400
+            if (isset($_GET[$key]) && !is_string($_GET[$key])) { http_response_code(400); exit('Invalid parameters.'); }
+        }
+        $q = trim($_GET['q'] ?? '');
+        $rawCategoryId = trim($_GET['maDanhMuc'] ?? '');
         $categoryId = null;
         if ($rawCategoryId !== '') {
             // Not a positive number, or no such category -> HTTP 400
@@ -28,9 +28,81 @@ class ProductController {
             }
             $categoryId = (int)$rawCategoryId;
         }
-        $items = $this->repository->getAll($q, $categoryId);
+        // Giá: bỏ qua giá trị không hợp lệ; nếu nhập ngược (min > max) thì đổi chỗ.
+        $giaMin = $this->readPrice('giaMin');
+        $giaMax = $this->readPrice('giaMax');
+        if ($giaMin !== null && $giaMax !== null && $giaMin > $giaMax) { $t = $giaMin; $giaMin = $giaMax; $giaMax = $t; }
+        $sort = trim($_GET['sort'] ?? '');
+        if (!isset(reProduct::SORTS[$sort])) $sort = 'default';
+        $tonKho = trim($_GET['tonKho'] ?? '');
+        $allowed = $allowStockFilter ? ['con', 'het', 'sap_het'] : ['con'];
+        if (!in_array($tonKho, $allowed, true)) $tonKho = '';
+        $page = ctype_digit(trim($_GET['page'] ?? '')) ? max(1, (int)$_GET['page']) : 1;
+        return [
+            'filters' => ['q' => $q, 'categoryId' => $categoryId, 'giaMin' => $giaMin, 'giaMax' => $giaMax, 'tonKho' => $tonKho],
+            'sort' => $sort, 'page' => $page,
+        ];
+    }
+    private function readPrice($key) {
+        $v = trim($_GET[$key] ?? '');
+        return ($v !== '' && ctype_digit($v) && strlen($v) <= 9) ? (int)$v : null;
+    }
+    // Tham số hiện tại (bỏ giá trị rỗng/mặc định) để dựng link phân trang giữ nguyên bộ lọc.
+    private function listQuery($filters, $sort) {
+        $params = [
+            'q' => $filters['q'], 'maDanhMuc' => $filters['categoryId'], 'giaMin' => $filters['giaMin'],
+            'giaMax' => $filters['giaMax'], 'tonKho' => $filters['tonKho'], 'sort' => $sort === 'default' ? '' : $sort,
+        ];
+        return array_filter($params, static function ($v) { return $v !== null && $v !== ''; });
+    }
+    public function index() {
+        $categories = $this->categoryRepository->getAll();
+        $p = $this->readListParams(false);
+        $filters = $p['filters']; $sort = $p['sort'];
+        $result = $this->repository->search($filters, $sort, $p['page'], reProduct::PER_PAGE);
+        $items = $result['items'];
+        $total = $result['total']; $page = $result['page']; $totalPages = $result['totalPages'];
+        $q = $filters['q']; $categoryId = $filters['categoryId'];
+        $queryParams = $this->listQuery($filters, $sort);
+        $hasFilter = (bool)array_diff_key($queryParams, ['sort' => 1]);
         $pageTitle = 'Thực đơn';
         require __DIR__ . '/../views/products/index.php';
+    }
+    // Trang quản lý tồn kho (admin): danh sách có lọc/sắp xếp/phân trang và cập nhật nhanh số lượng.
+    public function inventory() {
+        requireRole('admin');
+        $categories = $this->categoryRepository->getAll();
+        $p = $this->readListParams(true);
+        $filters = $p['filters'];
+        // Trang tồn kho mặc định xếp theo tồn kho thấp -> cao để thấy món sắp hết trước.
+        $sort = ($p['sort'] !== 'default') ? $p['sort'] : 'ton_tang';
+        $result = $this->repository->search($filters, $sort, $p['page'], 10);
+        $items = $result['items'];
+        $total = $result['total']; $page = $result['page']; $totalPages = $result['totalPages'];
+        $q = $filters['q']; $categoryId = $filters['categoryId'];
+        $queryParams = $this->listQuery($filters, $sort);
+        $queryParams['sort'] = $sort; // luôn giữ sort để link phân trang không về mặc định
+        $stockSummary = $this->repository->stockSummary();
+        $pageTitle = 'Quản lý tồn kho';
+        require __DIR__ . '/../views/products/inventory.php';
+    }
+    public function updateStock() {
+        requireRole('admin');
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
+        $qty = $_POST['soLuongTon'] ?? '';
+        $back = [];
+        foreach (['q', 'maDanhMuc', 'giaMin', 'giaMax', 'tonKho', 'sort', 'page'] as $k) {
+            if (isset($_POST[$k]) && is_string($_POST[$k]) && $_POST[$k] !== '') $back[$k] = $_POST[$k];
+        }
+        if (!$id || $id < 1 || !is_string($qty) || !ctype_digit(trim($qty)) || (int)trim($qty) > 100000) {
+            $_SESSION['adminFlash'] = ['type' => 'error', 'message' => 'Số lượng tồn kho phải là số nguyên từ 0 đến 100.000.'];
+        } elseif (!$this->repository->exists($id)) {
+            $_SESSION['adminFlash'] = ['type' => 'error', 'message' => 'Không tìm thấy sản phẩm.'];
+        } else {
+            $this->repository->setStock($id, (int)trim($qty));
+            $_SESSION['adminFlash'] = ['type' => 'success', 'message' => 'Đã cập nhật tồn kho.'];
+        }
+        header('Location: ' . url('Product', 'inventory', $back), true, 303); exit;
     }
     public function detail() {
         $rawId = $_GET['id'] ?? '';
@@ -65,7 +137,7 @@ class ProductController {
     public function create() {
         requireRole('admin');
         $categories = $this->categoryRepository->getAll();
-        $values = []; $errors = []; $isEditing = false;
+        $values = ['soLuongTon' => 50]; $errors = []; $isEditing = false;
         $pageTitle = 'Thêm sản phẩm';
         require __DIR__ . '/../views/products/add.php';
     }
@@ -77,6 +149,8 @@ class ProductController {
         $price = isset($values['gia']) && is_string($values['gia']) ? trim($values['gia']) : '';
         $desc = isset($values['moTa']) && is_string($values['moTa']) ? trim($values['moTa']) : '';
         $categoryId = $values['maDanhMuc'] ?? '';
+        $stock = isset($values['soLuongTon']) && is_string($values['soLuongTon']) ? trim($values['soLuongTon']) : '';
+        if (!ctype_digit($stock) || (int)$stock > 100000) $errors[] = 'Số lượng tồn kho phải là số nguyên từ 0 đến 100.000.';
         if ($name === '' || mb_strlen($name, 'UTF-8') > 150) $errors[] = 'Name is required and must be at most 150 characters.';
         if (!ctype_digit($price) || (int)$price < 1 || (int)$price > 10000000) $errors[] = 'Price must be a whole number between 1 and 10,000,000.';
         if (mb_strlen($desc, 'UTF-8') > 500) $errors[] = 'Description must be at most 500 characters.';
@@ -88,7 +162,7 @@ class ProductController {
         $image = null;
         if (!$errors) $image = $this->uploadProductImage(null, $errors);
         if (!$errors) {
-            $product = new Product(null, $name, (int)$price, $desc === '' ? null : $desc, $image, (int)$categoryId);
+            $product = new Product(null, $name, (int)$price, $desc === '' ? null : $desc, $image, (int)$categoryId, (int)$stock);
             if ($this->repository->create($product)) {
                 $_SESSION['adminFlash'] = ['type'=>'success','message'=>'Đã thêm sản phẩm mới.'];
                 header('Location: ' . url('Product'), true, 303);
@@ -109,17 +183,21 @@ class ProductController {
         $price = isset($values['gia']) && is_string($values['gia']) ? trim($values['gia']) : '';
         $desc = isset($values['moTa']) && is_string($values['moTa']) ? trim($values['moTa']) : '';
         $categoryId = $values['maDanhMuc'] ?? '';
+        $stock = isset($values['soLuongTon']) && is_string($values['soLuongTon']) ? trim($values['soLuongTon']) : '';
+        if (!ctype_digit($stock) || (int)$stock > 100000) $errors[] = 'Số lượng tồn kho phải là số nguyên từ 0 đến 100.000.';
         if ($name === '' || mb_strlen($name, 'UTF-8') > 150) $errors[] = 'Tên sản phẩm bắt buộc, tối đa 150 ký tự.';
         if (!ctype_digit($price) || (int)$price < 1 || (int)$price > 10000000) $errors[] = 'Giá phải từ 1 đến 10.000.000 đồng.';
         if (mb_strlen($desc, 'UTF-8') > 500) $errors[] = 'Mô tả tối đa 500 ký tự.';
         if (!((is_string($categoryId) || is_int($categoryId)) && ctype_digit((string)$categoryId) && (int)$categoryId > 0 && $this->categoryRepository->exists((int)$categoryId))) $errors[] = 'Vui lòng chọn danh mục hợp lệ.';
         $image = $current->hinhAnh;
         if (!$errors) $image = $this->uploadProductImage($current->hinhAnh, $errors);
-        $values = array_merge($values, ['tenSanPham'=>$name,'gia'=>$price,'moTa'=>$desc,'maDanhMuc'=>$categoryId,'hinhAnh'=>$image]);
+        // Tick "Xóa ảnh hiện tại" mà không chọn ảnh mới -> bỏ ảnh.
+        if (!$errors && !empty($_POST['xoaAnh']) && $image === $current->hinhAnh) $image = null;
+        $values = array_merge($values, ['tenSanPham'=>$name,'gia'=>$price,'moTa'=>$desc,'maDanhMuc'=>$categoryId,'hinhAnh'=>$image,'soLuongTon'=>$stock]);
         $isEditing = true; $productId = (int)$id;
         if (!$errors) {
-            $product = new Product((int)$id,$name,(int)$price,$desc === '' ? null : $desc,$image,(int)$categoryId);
-            if ($this->repository->update($product)) { $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã cập nhật sản phẩm.']; header('Location: '.url('Product'),true,303); exit; }
+            $product = new Product((int)$id,$name,(int)$price,$desc === '' ? null : $desc,$image,(int)$categoryId,(int)$stock);
+            if ($this->repository->update($product)) { if ($image !== $current->hinhAnh) $this->removeImageIfUnused($current->hinhAnh, (int)$id); $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã cập nhật sản phẩm.']; header('Location: '.url('Product'),true,303); exit; }
             $errors[] = 'Không thể lưu sản phẩm.';
         }
         $pageTitle = 'Sửa sản phẩm';
@@ -134,10 +212,23 @@ class ProductController {
         if ((int)$reviewCheck->fetchColumn()>0) {
             $_SESSION['adminFlash']=['type'=>'error','message'=>'Sản phẩm đã có đánh giá nên không thể xóa.'];
         } else {
-            try { $this->repository->delete($id); $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã xóa sản phẩm.']; }
+            try {
+                $old = $this->repository->getById($id);
+                $this->repository->delete($id);
+                if ($old) $this->removeImageIfUnused($old->hinhAnh, $id);
+                $_SESSION['adminFlash']=['type'=>'success','message'=>'Đã xóa sản phẩm.'];
+            }
             catch (PDOException $e) { $_SESSION['adminFlash']=['type'=>'error','message'=>'Sản phẩm đã xuất hiện trong đơn hàng nên không thể xóa.']; }
         }
         header('Location: '.url('Product'),true,303); exit;
+    }
+    // Xóa file ảnh khỏi ổ đĩa khi không còn sản phẩm nào dùng nó (tránh rác khi thay/xóa ảnh).
+    private function removeImageIfUnused($file, $exceptId) {
+        $file = basename((string)$file);
+        if ($file === '' || $file === '.gitkeep') return;
+        if ($this->repository->countByImage($file, $exceptId) > 0) return;
+        $path = __DIR__ . '/../assets/images/products/' . $file;
+        if (is_file($path)) @unlink($path);
     }
     private function uploadProductImage($existing, &$errors) {
         if (!isset($_FILES['hinhAnh']) || $_FILES['hinhAnh']['error'] === UPLOAD_ERR_NO_FILE) return $existing;
@@ -154,11 +245,11 @@ class ProductController {
         requireRole('admin');
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         $product = ($id && $id > 0) ? $this->repository->getById($id) : null;
-        if (!$product) { http_response_code(404); exit('KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m.'); }
+        if (!$product) { http_response_code(404); exit('Không tìm thấy sản phẩm.'); }
         $categories = $this->categoryRepository->getAll();
-        $values = ['tenSanPham'=>$product->tenSanPham,'gia'=>$product->gia,'moTa'=>$product->moTa,'maDanhMuc'=>$product->maDanhMuc,'hinhAnh'=>$product->hinhAnh];
+        $values = ['tenSanPham'=>$product->tenSanPham,'gia'=>$product->gia,'moTa'=>$product->moTa,'maDanhMuc'=>$product->maDanhMuc,'hinhAnh'=>$product->hinhAnh,'soLuongTon'=>$product->soLuongTon];
         $errors = []; $isEditing = true; $productId = (int)$id;
-        $pageTitle = 'Sá»­a sáº£n pháº©m';
+        $pageTitle = 'Sửa sản phẩm';
         require __DIR__ . '/../views/products/add.php';
     }
     public function report() {

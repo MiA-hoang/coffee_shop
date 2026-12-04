@@ -23,6 +23,10 @@ class reCategory {
         $stmt=$this->conn->prepare('INSERT INTO tblDanhMuc (tenDanhMuc) VALUES (:name)');
         return $stmt->execute(['name'=>$name]);
     }
+    public function update($id, $name) {
+        $stmt=$this->conn->prepare('UPDATE tblDanhMuc SET tenDanhMuc=:name WHERE maDanhMuc=:id');
+        return $stmt->execute(['name'=>$name,'id'=>$id]);
+    }
     public function delete($id) {
         $stmt=$this->conn->prepare('DELETE FROM tblDanhMuc WHERE maDanhMuc=:id');
         return $stmt->execute(['id'=>$id]);

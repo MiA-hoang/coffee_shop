@@ -7,7 +7,12 @@
     <span class="leader" aria-hidden="true"></span>
     <span class="menu-price"><?= h(formatPrice($item['gia'])) ?></span>
   </div>
-  <p class="menu-desc"><?= h($item['moTa'] ?? '') ?> <span class="tag"><?= h($item['tenDanhMuc']) ?></span></p>
+  <p class="menu-desc"><?= h($item['moTa'] ?? '') ?> <span class="tag"><?= h($item['tenDanhMuc']) ?></span>
+    <?php if (isset($item['soLuongTon'])): $ton = (int)$item['soLuongTon']; ?>
+      <?php if ($ton < 1): ?><span class="stock-badge stock-out">Hết hàng</span>
+      <?php elseif ($ton <= reProduct::LOW_STOCK): ?><span class="stock-badge stock-low">Sắp hết · còn <?= $ton ?></span><?php endif; ?>
+      <?php if ((currentUser()['vaiTro'] ?? '') === 'admin'): ?><span class="stock-badge stock-admin">Tồn: <?= $ton ?></span><?php endif; ?>
+    <?php endif; ?></p>
   <?php if ((currentUser()['vaiTro'] ?? '') === 'admin'): ?>
     <div class="admin-product-actions"><a class="btn btn-ghost" href="<?= h(url('Product', 'edit', ['id'=>(int)$item['maSanPham']])) ?>">Sửa</a>
       <form method="post" action="<?= h(url('Product', 'delete')) ?>" onsubmit="return confirm('Bạn chắc chắn muốn xóa sản phẩm này?')">

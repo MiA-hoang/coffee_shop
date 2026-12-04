@@ -6,7 +6,8 @@
   <a class="<?= in_array($_GET['action'] ?? '', ['orders', 'orderDetail'], true) ? 'active' : '' ?>" href="<?= h(url('Admin', 'orders')) ?>"><span>▤</span>Đơn hàng</a>
   <a class="<?= ($_GET['action'] ?? '') === 'adminReviews' ? 'active' : '' ?>" href="<?= h(url('Product', 'adminReviews')) ?>"><span>☆</span>Đánh giá</a>
   <a class="<?= in_array($_GET['action'] ?? '', ['customers', 'customerDetail'], true) ? 'active' : '' ?>" href="<?= h(url('Admin', 'customers')) ?>"><span>♙</span>Khách hàng</a>
-  <a class="<?= ($currentController ?? '') === 'Product' && !in_array($_GET['action'] ?? '', ['report','adminReviews','respondReview','deleteReview'], true) ? 'active' : '' ?>" href="<?= h(url('Product')) ?>"><span>◇</span>Sản phẩm</a>
+  <a class="<?= ($currentController ?? '') === 'Product' && !in_array($_GET['action'] ?? '', ['report','adminReviews','respondReview','deleteReview','inventory','updateStock'], true) ? 'active' : '' ?>" href="<?= h(url('Product')) ?>"><span>◇</span>Sản phẩm</a>
+  <a class="<?= in_array($_GET['action'] ?? '', ['inventory','updateStock'], true) ? 'active' : '' ?>" href="<?= h(url('Product', 'inventory')) ?>"><span>▣</span>Tồn kho</a>
   <a class="<?= ($currentController ?? '') === 'Category' ? 'active' : '' ?>" href="<?= h(url('Category')) ?>"><span>▧</span>Danh mục</a>
   <p class="admin-sidebar-title admin-sidebar-section">BÁO CÁO</p>
   <a class="<?= ($_GET['action'] ?? '') === 'report' ? 'active' : '' ?>" href="<?= h(url('Admin', 'report')) ?>"><span>▥</span>Thống kê bán hàng</a>

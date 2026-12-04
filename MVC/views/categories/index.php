@@ -14,7 +14,9 @@
       <span class="leader" aria-hidden="true"></span>
       <span class="menu-price"><?= (int)$category['soSanPham'] ?> sản phẩm</span>
     </div>
-    <?php if (!empty($isAdmin)): ?><form class="admin-category-delete" method="post" action="<?= h(url('Category','delete')) ?>" onsubmit="return confirm('Xóa danh mục này? Danh mục có sản phẩm sẽ không thể xóa.')">
+    <?php if (!empty($isAdmin)): ?><form class="admin-category-rename" method="post" action="<?= h(url('Category','update')) ?>">
+      <?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$category['maDanhMuc'] ?>"><input name="tenDanhMuc" maxlength="100" value="<?= h($category['tenDanhMuc']) ?>" aria-label="Tên danh mục" required><button class="btn btn-ghost" type="submit">Đổi tên</button>
+    </form><form class="admin-category-delete" method="post" action="<?= h(url('Category','delete')) ?>" onsubmit="return confirm('Xóa danh mục này? Danh mục có sản phẩm sẽ không thể xóa.')">
       <?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$category['maDanhMuc'] ?>"><button class="btn btn-ghost btn-danger" type="submit"<?= (int)$category['soSanPham'] > 0 ? ' disabled title="Danh mục đang có sản phẩm"' : '' ?>>Xóa</button>
     </form><?php endif; ?>
   </li>

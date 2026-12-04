@@ -18,12 +18,20 @@
       <strong><?= number_format((float)$reviewSummary['diemTrungBinh'], 1) ?>/5</strong>
       <span><?= (int)$reviewSummary['soDanhGia'] ?> đánh giá</span>
     </div>
+    <?php $ton = (int)$item['soLuongTon']; ?>
+    <p class="stock-line <?= $ton < 1 ? 'stock-out' : ($ton <= reProduct::LOW_STOCK ? 'stock-low' : 'stock-ok') ?>">
+      <?= $ton < 1 ? 'Hết hàng' : ($ton <= reProduct::LOW_STOCK ? 'Sắp hết – chỉ còn ' . $ton . ' phần' : 'Còn hàng') ?>
+    </p>
+    <?php if ($ton < 1): ?>
+      <button class="btn" type="button" disabled>Tạm hết hàng</button>
+    <?php else: ?>
     <form method="post" action="<?= h(url('Cart', 'add')) ?>" class="add-to-cart">
       <?= csrfField() ?>
       <input type="hidden" name="id" value="<?= (int)$item['maSanPham'] ?>">
-      <label>Số lượng <input type="number" name="qty" value="1" min="1" max="20"></label>
+      <label>Số lượng <input type="number" name="qty" value="1" min="1" max="<?= min(20, $ton) ?>"></label>
       <button class="btn" type="submit">Thêm vào giỏ</button>
     </form>
+    <?php endif; ?>
   </div>
 </article>
 
