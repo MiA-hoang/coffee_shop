@@ -45,4 +45,14 @@ class Order {
     public static function paymentLabel($code) { return self::PAYMENTS[$code] ?? (string)$code; }
     // Khách chỉ được hủy khi quán chưa xác nhận đơn.
     public static function canCancel($status) { return $status === self::STATUS_PENDING; }
+
+    // Luồng trạng thái hợp lệ phía admin: chờ xác nhận → đang chuẩn bị → hoàn thành; hủy được khi chưa hoàn thành.
+    const TRANSITIONS = [
+        'cho_xac_nhan'  => ['dang_chuan_bi', 'da_huy'],
+        'dang_chuan_bi' => ['hoan_thanh', 'da_huy'],
+        'hoan_thanh'    => [],
+        'da_huy'        => [],
+    ];
+    public static function allowedTransitions($from) { return self::TRANSITIONS[$from] ?? []; }
+    public static function canTransition($from, $to) { return in_array($to, self::allowedTransitions($from), true); }
 }

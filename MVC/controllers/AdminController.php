@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../repositories/reProduct.php';
 require_once __DIR__ . '/../models/Order.php';
+require_once __DIR__ . '/../repositories/reAdminOrder.php';
 
 class AdminController {
     public function index() {
@@ -57,14 +57,22 @@ class AdminController {
         $monthStart = date('Y-m-01');
         $nextMonth = date('Y-m-01', strtotime('+1 month'));
         $previousStart = date('Y-m-01', strtotime('-1 month'));
+        $todayStart = date('Y-m-d 00:00:00');
+        $tomorrowStart = date('Y-m-d 00:00:00', strtotime('+1 day'));
+        $o = (new reAdminOrder($db))->dashboardCounters($todayStart, $tomorrowStart);
+        $rating = $db->query('SELECT COALESCE(AVG(soSao),0) AS avgStar, COUNT(*) AS n FROM tblDanhGiaSanPham')->fetch();
         $stats = [
-            'orders' => (int)$db->query('SELECT COUNT(*) FROM tblDonHang')->fetchColumn(),
+            'orders' => (int)$o['orders'],
             'customers' => (int)$db->query("SELECT COUNT(*) FROM tblNguoiDung WHERE vaiTro='customer'")->fetchColumn(),
             'products' => (int)$db->query('SELECT COUNT(*) FROM tblSanPham')->fetchColumn(),
-            'averageRating' => (float)$db->query('SELECT COALESCE(AVG(soSao),0) FROM tblDanhGiaSanPham')->fetchColumn(),
-            'pendingOrders' => (int)$db->query("SELECT COUNT(*) FROM tblDonHang WHERE trangThai='cho_xac_nhan'")->fetchColumn(),
-            'preparingOrders' => (int)$db->query("SELECT COUNT(*) FROM tblDonHang WHERE trangThai='dang_chuan_bi'")->fetchColumn(),
-            'reviewCount' => (int)$db->query('SELECT COUNT(*) FROM tblDanhGiaSanPham')->fetchColumn(),
+            'averageRating' => (float)$rating['avgStar'],
+            'pendingOrders' => (int)$o['pending'],
+            'preparingOrders' => (int)$o['preparing'],
+            'reviewCount' => (int)$rating['n'],
+            'completedOrders' => (int)$o['completed'],
+            'cancelledOrders' => (int)$o['cancelled'],
+            'todayOrders' => (int)$o['todayOrders'],
+            'todayRevenue' => (int)$o['todayRevenue'],
         ];
         $revenueStmt = $db->prepare("SELECT COALESCE(SUM(tongTien),0) FROM tblDonHang WHERE trangThai='hoan_thanh' AND ngayDat >= :start AND ngayDat < :end");
         $revenueStmt->execute(['start'=>$monthStart,'end'=>$nextMonth]); $revenue=(int)$revenueStmt->fetchColumn();
@@ -80,47 +88,128 @@ class AdminController {
         $revenueChange = $previousRevenue > 0 ? (($revenue - $previousRevenue) / $previousRevenue) * 100 : null;
         return ['stats'=>$stats,'revenue'=>$revenue,'previousRevenue'=>$previousRevenue,'revenueChange'=>$revenueChange,'daily'=>$daily,'bestSellers'=>$bestSellers,'topCustomers'=>$topCustomers,'recentOrders'=>$recentOrders,'monthLabel'=>date('m/Y')];
     }
+    // ---------- Quản lý đơn hàng (admin) ----------
+
+    // Đọc và kiểm tra bộ lọc từ mảng $src ($_GET hoặc $_POST). Giá trị sai bị bỏ qua.
+    private function readOrderFilters($src, $prefix = '') {
+        $get = function ($key) use ($src, $prefix) {
+            $v = $src[$prefix . $key] ?? '';
+            return is_string($v) ? trim($v) : '';
+        };
+        $status = $get('status');
+        if (!isset(Order::STATUSES[$status])) $status = '';
+        $validDate = function ($d) {
+            $dt = DateTime::createFromFormat('Y-m-d', $d);
+            return $dt && $dt->format('Y-m-d') === $d ? $d : '';
+        };
+        $from = $validDate($get('from'));
+        $to = $validDate($get('to'));
+        if ($from !== '' && $to !== '' && $from > $to) { $tmp = $from; $from = $to; $to = $tmp; }
+        $q = mb_substr($get('q'), 0, 100, 'UTF-8');
+        return ['status' => $status, 'from' => $from, 'to' => $to, 'q' => $q];
+    }
+
+    // Link về danh sách đơn, giữ nguyên bộ lọc đang chọn.
+    private function orderListUrl($f, $page = 1) {
+        $params = array_filter($f, static function ($v) { return $v !== ''; });
+        if ($page > 1) $params['page'] = $page;
+        return url('Admin', 'orders', $params);
+    }
+
     public function orders() {
         requireRole('admin');
-        $db = (new Database())->connect();
-        $orders = $db->query('SELECT maDonHang, tenKhach, soDienThoai, ngayDat, tongTien, trangThai, phuongThucThanhToan FROM tblDonHang ORDER BY ngayDat DESC, maDonHang DESC')->fetchAll();
+        $repo = new reAdminOrder((new Database())->connect());
+        $filters = $this->readOrderFilters($_GET);
+
+        // Phân trang: 20 đơn mỗi trang.
+        $perPage = 20;
+        $matchedCount = $repo->countMatching($filters);
+        $pageCount = max(1, (int)ceil($matchedCount / $perPage));
+        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+        $page = min($pageCount, max(1, $page ?: 1));
+        $orders = $repo->findPage($filters, $perPage, ($page - 1) * $perPage);
+
+        // Số trên mỗi nút lọc nhanh khớp với số đơn hiện ra khi bấm nút đó.
+        $statusCounts = $repo->statusCounts($filters);
+        $totalCount = array_sum($statusCounts);
+        $isFiltered = $filters['status'] !== '' || $filters['from'] !== '' || $filters['to'] !== '' || $filters['q'] !== '';
+        $exportUrl = url('Admin', 'exportOrders', array_filter($filters, static function ($v) { return $v !== ''; }));
+
         $pageTitle = 'Quản lý đơn hàng';
         require __DIR__ . '/../views/admin/orders.php';
     }
+
     public function orderDetail() {
         requireRole('admin');
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if (!$id || $id < 1) { http_response_code(400); exit('Mã đơn hàng không hợp lệ.'); }
-        $db = (new Database())->connect();
-        $stmt = $db->prepare('SELECT * FROM tblDonHang WHERE maDonHang = :id');
-        $stmt->execute(['id' => $id]);
-        $order = $stmt->fetch();
+        $repo = new reAdminOrder((new Database())->connect());
+        $order = $repo->find($id);
         if (!$order) { http_response_code(404); exit('Không tìm thấy đơn hàng.'); }
-        $stmt = $db->prepare('SELECT d.soLuong, d.donGia, p.tenSanPham FROM tblChiTietDonHang d LEFT JOIN tblSanPham p ON p.maSanPham = d.maSanPham WHERE d.maDonHang = :id ORDER BY d.maChiTiet');
-        $stmt->execute(['id' => $id]);
-        $items = $stmt->fetchAll();
-        require_once __DIR__ . '/../models/Order.php';
+        $items = $repo->items($id);
+        $nextStatuses = Order::allowedTransitions($order['trangThai']);
         $pageTitle = 'Đơn hàng #' . (int)$id;
         require __DIR__ . '/../views/admin/order_detail.php';
     }
+
     public function updateOrderStatus() {
         requireRole('admin');
         $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT);
         $status = $_POST['trangThai'] ?? '';
-        $allowed = array_keys(Order::STATUSES);
-        if (!$id || !is_string($status) || !in_array($status, $allowed, true)) {
+        if (!$id || $id < 1 || !is_string($status) || !isset(Order::STATUSES[$status])) {
             http_response_code(400);
             exit('Thông tin trạng thái đơn hàng không hợp lệ.');
         }
-        $db = (new Database())->connect();
-        $stmt = $db->prepare('UPDATE tblDonHang SET trangThai = :status WHERE maDonHang = :id');
-        $stmt->execute(['status' => $status, 'id' => $id]);
-        $back = $_POST['returnTo'] ?? 'orders';
-        if ($back === 'detail') {
+        $repo = new reAdminOrder((new Database())->connect());
+        $current = $repo->currentStatus($id);
+        if ($current === null) { http_response_code(404); exit('Không tìm thấy đơn hàng.'); }
+
+        if (!Order::canTransition($current, $status)) {
+            $_SESSION['adminFlash'] = ['type' => 'error', 'message' => 'Không thể chuyển đơn #' . $id . ' từ "' . Order::statusLabel($current) . '" sang "' . Order::statusLabel($status) . '".'];
+        } elseif ($repo->changeStatus($id, $current, $status)) {
+            $_SESSION['adminFlash'] = ['type' => 'success', 'message' => 'Đã chuyển đơn #' . $id . ' sang "' . Order::statusLabel($status) . '".'];
+        } else {
+            // Điều kiện trạng thái cũ nằm trong UPDATE nên hai admin thao tác cùng lúc không ghi đè nhau.
+            $_SESSION['adminFlash'] = ['type' => 'error', 'message' => 'Đơn #' . $id . ' vừa được người khác cập nhật. Vui lòng kiểm tra lại.'];
+        }
+
+        if (($_POST['returnTo'] ?? '') === 'detail') {
             header('Location: ' . url('Admin', 'orderDetail', ['id' => $id]), true, 303);
         } else {
-            header('Location: ' . url('Admin', 'orders'), true, 303);
+            $page = filter_var($_POST['f_page'] ?? 1, FILTER_VALIDATE_INT);
+            header('Location: ' . $this->orderListUrl($this->readOrderFilters($_POST, 'f_'), max(1, $page ?: 1)), true, 303);
         }
+        exit;
+    }
+
+    // Xuất CSV theo đúng bộ lọc đang chọn.
+    public function exportOrders() {
+        requireRole('admin');
+        $stmt = (new reAdminOrder((new Database())->connect()))->exportCursor($this->readOrderFilters($_GET));
+
+        // Chặn CSV injection: ô bắt đầu bằng = + - @ sẽ bị Excel hiểu là công thức.
+        $safe = static function ($v) {
+            $v = (string)$v;
+            return $v !== '' && strpos("=+-@\t\r", $v[0]) !== false ? "'" . $v : $v;
+        };
+        // Excel tự bỏ số 0 đầu của SĐT; dạng ="0900..." buộc Excel giữ nguyên chuỗi (chỉ áp dụng cho chuỗi toàn chữ số).
+        $phone = static function ($v) use ($safe) {
+            $v = (string)$v;
+            return preg_match('/^[0-9]+$/', $v) ? '="' . $v . '"' : $safe($v);
+        };
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="don_hang_' . date('Ymd_His') . '.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['Mã đơn', 'Khách hàng', 'Số điện thoại', 'Địa chỉ', 'Tổng tiền', 'Thanh toán', 'Trạng thái', 'Ngày đặt'], ';');
+        while ($o = $stmt->fetch()) {
+            fputcsv($out, [
+                '#' . $o['maDonHang'], $safe($o['tenKhach']), $phone($o['soDienThoai']), $safe($o['diaChi'] ?? ''),
+                (int)$o['tongTien'], Order::paymentLabel($o['phuongThucThanhToan']),
+                Order::statusLabel($o['trangThai']), date('d/m/Y H:i', strtotime($o['ngayDat'])),
+            ], ';');
+        }
+        fclose($out);
         exit;
     }
 }

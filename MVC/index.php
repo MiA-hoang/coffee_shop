@@ -1,4 +1,6 @@
 <?php
+// Thống nhất múi giờ cho date()/strtotime() với giờ máy chủ MySQL (ngayDat dùng CURRENT_TIMESTAMP).
+date_default_timezone_set('Asia/Ho_Chi_Minh');
 require_once __DIR__ . '/config/helpers.php';
 header('Referrer-Policy: no-referrer');
 // Whitelist of controller => actions. Anything else is a 404.
@@ -12,7 +14,7 @@ $routes = [
     'Admin'    => [
         'index' => ['GET'], 'report' => ['GET'], 'customers' => ['GET'],
         'customerDetail' => ['GET'], 'updateCustomer' => ['POST'],
-        'orders' => ['GET'], 'orderDetail' => ['GET'], 'updateOrderStatus' => ['POST'],
+        'orders' => ['GET'], 'orderDetail' => ['GET'], 'updateOrderStatus' => ['POST'], 'exportOrders' => ['GET'],
     ],
     'Auth'     => [
         'login' => ['GET', 'POST'], 'register' => ['GET', 'POST'],

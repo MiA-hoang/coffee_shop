@@ -10,9 +10,15 @@ require __DIR__ . '/../layout/header.php';
     <a class="admin-add-button" href="<?= h(url('Product', 'create')) ?>">＋ Thêm món mới</a>
   </div>
   <section class="admin-metric-grid">
-    <article class="admin-metric"><span>Đơn chờ xác nhận</span><strong><?= (int)$analytics['stats']['pendingOrders'] ?></strong><small>Cần xử lý</small></article>
-    <article class="admin-metric"><span>Đang chuẩn bị</span><strong><?= (int)$analytics['stats']['preparingOrders'] ?></strong><small>Đơn đang thực hiện</small></article>
+    <article class="admin-metric"><span>Đơn chờ xác nhận</span><strong><?= (int)$analytics['stats']['pendingOrders'] ?></strong><small><a href="<?= h(url('Admin', 'orders', ['status' => 'cho_xac_nhan'])) ?>">Cần xử lý →</a></small></article>
+    <article class="admin-metric"><span>Đang chuẩn bị</span><strong><?= (int)$analytics['stats']['preparingOrders'] ?></strong><small><a href="<?= h(url('Admin', 'orders', ['status' => 'dang_chuan_bi'])) ?>">Đơn đang thực hiện →</a></small></article>
     <article class="admin-metric"><span>Đánh giá của khách</span><strong><?= (int)$analytics['stats']['reviewCount'] ?></strong><small>Xem và phản hồi khách hàng</small></article>
+  </section>
+  <section class="admin-stat-strip">
+    <article><span>Đơn hôm nay</span><strong><?= number_format($analytics['stats']['todayOrders']) ?></strong></article>
+    <article><span>Doanh thu hôm nay</span><strong><?= h(formatPrice($analytics['stats']['todayRevenue'])) ?></strong></article>
+    <article><span><a href="<?= h(url('Admin', 'orders', ['status' => 'hoan_thanh'])) ?>">Đơn hoàn thành →</a></span><strong><?= number_format($analytics['stats']['completedOrders']) ?></strong></article>
+    <article><span><a href="<?= h(url('Admin', 'orders', ['status' => 'da_huy'])) ?>">Đơn đã hủy →</a></span><strong><?= number_format($analytics['stats']['cancelledOrders']) ?></strong></article>
   </section>
   <section class="admin-stat-strip">
     <article><span>Tổng đơn hàng</span><strong><?= number_format($analytics['stats']['orders']) ?></strong></article>
