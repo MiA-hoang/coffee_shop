@@ -150,3 +150,27 @@ CREATE TABLE IF NOT EXISTS tblDanhGiaSanPham (
  CHECK (soSao BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+INSERT INTO tblDanhGiaSanPham (maSanPham, maNguoiDung, tenNguoiDanhGia, soSao, binhLuan)
+SELECT p.maSanPham, u.maNguoiDung, u.hoTen, mau.soSao, mau.binhLuan
+FROM (
+ SELECT 'Espresso' AS tenSanPham, 'ngocanh01' AS tenDangNhap, 5 AS soSao, 'Cà phê đậm, thơm và lớp crema rất đẹp.' AS binhLuan
+ UNION ALL SELECT 'Americano', 'minhthu02', 5, 'Vị cân bằng, dễ uống, hợp để bắt đầu buổi sáng.'
+ UNION ALL SELECT 'Ristretto', 'hoangnam03', 5, 'Hương vị cô đọng, hậu vị ngọt và thơm.'
+ UNION ALL SELECT 'Latte', 'thanhha04', 5, 'Sữa mịn, vị cà phê rõ mà không quá đắng.'
+ UNION ALL SELECT 'Vanilla Latte', 'quocbao05', 4, 'Thơm mùi vanilla, độ ngọt vừa phải.'
+ UNION ALL SELECT 'Mocha', 'linhchi06', 5, 'Chocolate và cà phê hòa quyện rất ngon.'
+ UNION ALL SELECT 'Classic Cold Brew', 'tuananh07', 5, 'Êm, ít chua và uống lạnh rất sảng khoái.'
+ UNION ALL SELECT 'Cold Brew Tonic', 'phuonguyen08', 4, 'Vị tonic tươi mát, kết hợp với cold brew khá thú vị.'
+ UNION ALL SELECT 'Peach Tea', 'ducanh09', 5, 'Trà thơm, vị đào dễ chịu và không quá ngọt.'
+ UNION ALL SELECT 'Jasmine Green Tea', 'thuyduong10', 5, 'Hương hoa nhài nhẹ, uống nóng hay lạnh đều hợp.'
+ UNION ALL SELECT 'Butter Croissant', 'ngocanh01', 5, 'Bánh thơm bơ, vỏ giòn và ruột mềm.'
+ UNION ALL SELECT 'Basque Cheesecake', 'minhthu02', 5, 'Bánh béo mịn, phần mặt cháy thơm rất đặc trưng.'
+) AS mau
+INNER JOIN tblSanPham p ON p.tenSanPham = mau.tenSanPham
+INNER JOIN tblNguoiDung u ON u.tenDangNhap = mau.tenDangNhap
+WHERE NOT EXISTS (
+ SELECT 1 FROM tblDanhGiaSanPham dg
+ WHERE dg.maSanPham = p.maSanPham AND dg.maNguoiDung = u.maNguoiDung
+);
+
+
