@@ -28,12 +28,12 @@
 
     <h2>Phương thức thanh toán</h2>
     <label class="pay-option">
-      <input type="radio" name="phuongThucThanhToan" value="COD" checked>
+      <input type="radio" name="phuongThucThanhToan" value="COD"<?= ($old['phuongThucThanhToan'] ?? 'COD') !== 'QR' ? ' checked' : '' ?>>
       <span><?= h(Order::paymentLabel('COD')) ?></span>
     </label>
-    <label class="pay-option is-disabled">
-      <input type="radio" name="phuongThucThanhToan" value="PAYOS" disabled>
-      <span><?= h(Order::paymentLabel('PAYOS')) ?> (sắp có)</span>
+    <label class="pay-option">
+      <input type="radio" name="phuongThucThanhToan" value="QR"<?= ($old['phuongThucThanhToan'] ?? '') === 'QR' ? ' checked' : '' ?>>
+      <span><?= h(Order::paymentLabel('QR')) ?> <small>(mã QR hiện sau khi đặt hàng)</small></span>
     </label>
 
     <button class="btn" type="submit">Xác nhận đặt hàng</button>
