@@ -24,6 +24,24 @@ if ($cur === false) $cur = 0;
   </ol>
 <?php endif; ?>
 
+<?php if (!empty($qr)): ?>
+<section class="qr-panel" aria-label="Thanh toán bằng mã QR">
+  <img class="qr-img" src="<?= h($qr['img']) ?>" alt="Mã QR thanh toán đơn #<?= (int)$order['maDonHang'] ?>" width="260" loading="lazy">
+  <div class="qr-info">
+    <h2>Quét mã QR để thanh toán</h2>
+    <p>Mở app ngân hàng, chọn quét mã QR. Số tiền và nội dung đã được điền sẵn.</p>
+    <dl class="order-info">
+      <dt>Ngân hàng</dt><dd><?= h($qr['bank']) ?></dd>
+      <dt>Số tài khoản</dt><dd><?= h($qr['accountNo']) ?></dd>
+      <dt>Chủ tài khoản</dt><dd><?= h($qr['accountName']) ?></dd>
+      <dt>Số tiền</dt><dd><strong><?= h(formatPrice($qr['amount'])) ?></strong></dd>
+      <dt>Nội dung</dt><dd><strong><?= h($qr['content']) ?></strong></dd>
+    </dl>
+    <p class="notice">Vui lòng giữ nguyên nội dung chuyển khoản. Quán sẽ xác nhận đơn sau khi nhận được tiền.</p>
+  </div>
+</section>
+<?php endif; ?>
+
 <div class="order-detail">
   <section>
     <h2>Món đã đặt</h2>
@@ -46,6 +64,7 @@ if ($cur === false) $cur = 0;
       <dt>Số điện thoại</dt><dd><?= h($order['soDienThoai']) ?></dd>
       <dt>Địa chỉ</dt><dd><?= h($order['diaChi'] ?? 'Chưa có') ?></dd>
       <dt>Thanh toán</dt><dd><?= h(Order::paymentLabel($order['phuongThucThanhToan'])) ?></dd>
+      <dt>Tình trạng</dt><dd><?= h(Order::paymentStatus($order['phuongThucThanhToan'], $order['trangThai'])) ?></dd>
       <?php if (!empty($order['ghiChu'])): ?><dt>Ghi chú</dt><dd><?= h($order['ghiChu']) ?></dd><?php endif; ?>
     </dl>
 
@@ -57,6 +76,9 @@ if ($cur === false) $cur = 0;
       </form>
     <?php elseif ($order['trangThai'] !== 'da_huy'): ?>
       <p class="notice">Quán đã tiếp nhận đơn nên không thể hủy trực tuyến. Vui lòng liên hệ quán nếu cần hỗ trợ.</p>
+    <?php endif; ?>
+    <?php if ($order['trangThai'] !== 'da_huy'): ?>
+      <p><a class="btn btn-ghost" href="<?= h(url('Order', 'invoice', ['id' => (int)$order['maDonHang']])) ?>">Tải hóa đơn PDF</a></p>
     <?php endif; ?>
     <form method="post" action="<?= h(url('Order','repurchase')) ?>" class="order-repurchase-form">
       <?= csrfField() ?><input type="hidden" name="id" value="<?= (int)$order['maDonHang'] ?>">
