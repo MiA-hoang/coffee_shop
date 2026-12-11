@@ -10,8 +10,8 @@ require_once __DIR__ . '/CartController.php';
 class OrderController {
     private $orders;
     private $products;
-    // Hiện chỉ bật COD. Khi tích hợp xong PayOS, thêm 'PAYOS' vào đây.
-    private $allowedPayments = ['COD'];
+    // COD = thanh toán khi nhận hàng, QR = chuyển khoản quét mã VietQR. (PayOS chưa bật.)
+    private $allowedPayments = ['COD', 'QR'];
 
     public function __construct() {
         $db = (new Database())->connect();
@@ -44,6 +44,7 @@ class OrderController {
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         $order = ($id !== false && $id > 0) ? $this->orders->getDetail($id, (int)currentUser()['maNguoiDung']) : null;
         if (!$order) { http_response_code(404); exit('Không tìm thấy đơn hàng.'); }
+        $qr = ($order['phuongThucThanhToan'] === 'QR' && $order['trangThai'] === Order::STATUS_PENDING) ? $this->qrInfo($order) : null;
         $flash = $this->takeFlash();
         $pageTitle = 'Đơn #' . (int)$order['maDonHang'];
         require __DIR__ . '/../views/orders/detail.php';
@@ -120,7 +121,10 @@ class OrderController {
             return;
         }
         unset($_SESSION['cart']);
-        $this->redirect(url('Order', 'detail', ['id' => $orderId]), 'ok', 'Đặt hàng thành công! Quán sẽ sớm xác nhận đơn của bạn.');
+        $okMsg = $old['phuongThucThanhToan'] === 'QR'
+            ? 'Đặt hàng thành công! Vui lòng quét mã QR bên dưới để thanh toán, quán sẽ xác nhận đơn sau khi nhận được tiền.'
+            : 'Đặt hàng thành công! Quán sẽ sớm xác nhận đơn của bạn.';
+        $this->redirect(url('Order', 'detail', ['id' => $orderId]), 'ok', $okMsg);
     }
 
     // Hủy đơn (POST)
@@ -132,6 +136,47 @@ class OrderController {
         }
         $target = ($id !== false && $id > 0) ? url('Order', 'detail', ['id' => $id]) : url('Order');
         $this->redirect($target, 'error', 'Không thể hủy đơn này (đơn không tồn tại hoặc quán đã xác nhận).');
+    }
+
+    // Tải hóa đơn PDF của chính khách (không xuất cho đơn đã hủy).
+    public function invoice() {
+        requireLogin();
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+        $order = ($id !== false && $id > 0) ? $this->orders->getDetail($id, (int)currentUser()['maNguoiDung']) : null;
+        if (!$order) { http_response_code(404); exit('Không tìm thấy đơn hàng.'); }
+        if ($order['trangThai'] === Order::STATUS_CANCELLED) {
+            $this->redirect(url('Order', 'detail', ['id' => $id]), 'error', 'Đơn hàng đã hủy nên không có hóa đơn.');
+        }
+        require_once __DIR__ . '/../lib/InvoicePdf.php';
+        try {
+            $pdf = InvoicePdf::build($order);
+        } catch (Throwable $e) {
+            error_log('Nau Coffee: không tạo được hóa đơn PDF - ' . $e->getMessage());
+            http_response_code(500);
+            exit('Không tạo được hóa đơn PDF. Kiểm tra thư mục assets/fonts (cần BeVietnamPro-Regular.ttf và BeVietnamPro-SemiBold.ttf).');
+        }
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="HoaDon-DH' . str_pad((string)$id, 6, '0', STR_PAD_LEFT) . '.pdf"');
+        header('Content-Length: ' . strlen($pdf));
+        header('Cache-Control: private, no-store');
+        echo $pdf;
+        exit;
+    }
+
+    // Dữ liệu hiển thị mã QR thanh toán (VietQR). Số tiền và mã đơn lấy từ database.
+    private function qrInfo($order) {
+        $cfg = require __DIR__ . '/../config/payment.php';
+        $content = $cfg['contentPrefix'] . (int)$order['maDonHang'];
+        $img = 'https://img.vietqr.io/image/' . rawurlencode($cfg['bankId']) . '-' . rawurlencode($cfg['accountNo']) . '-' . rawurlencode($cfg['template']) . '.png?'
+             . http_build_query(['amount' => (int)$order['tongTien'], 'addInfo' => $content, 'accountName' => $cfg['accountName']], '', '&', PHP_QUERY_RFC3986);
+        return [
+            'img' => $img,
+            'bank' => $cfg['bankLabel'],
+            'accountNo' => $cfg['accountNo'],
+            'accountName' => $cfg['accountName'],
+            'amount' => (int)$order['tongTien'],
+            'content' => $content,
+        ];
     }
 
     private function showCheckout($lines, $total, $errors, $old) {
